@@ -98,7 +98,7 @@ void VmxInitGuestStateAfterExitInit(GpRegisters* guestRegs, ULONG currentCPU
 	entryControls &= ~(1u << 9); // IA-32e mode guest = 0
 	__vmx_vmwrite(VmEntryControls, entryControls);
 
-	guestRegs->ax = 0x04;
+	guestRegs->ax = 0x0;
 	guestRegs->bx = 0;
 	guestRegs->cx = 0;
 	int cpuInfo[4] = {0};

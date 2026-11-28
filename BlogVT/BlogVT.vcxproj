@@ -158,6 +158,7 @@
     <ClInclude Include="Asm.h" />
     <ClInclude Include="CheckUtil.h" />
     <ClInclude Include="CPU.h" />
+    <ClInclude Include="DebugInfo.h" />
     <ClInclude Include="def.h" />
     <ClInclude Include="ExitHandler.h" />
     <ClInclude Include="HOOK.h" />

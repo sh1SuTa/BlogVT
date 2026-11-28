@@ -13,3 +13,5 @@ typedef struct _VCPU
     ULONG64 HostDR6;
     ULONG64 HostCR2;
 } VCPU;
+extern ULONG64 g_SystemHostCr3;
+extern ULONG64 g_SystemHostCr4;

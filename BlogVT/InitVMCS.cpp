@@ -229,9 +229,13 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(GuestIa32SYSENTERCS, __readmsr(MsrSysenterCs));
 
 	__vmx_vmwrite(GuestCr0, __readcr0());
-	
-	__vmx_vmwrite(GuestCr3, __readcr3());
-	__vmx_vmwrite(GuestCr4, __readcr4());
+	HANDLE processId = PsGetCurrentProcessId();
+
+	ULONG64 CR3Value = __readcr3();
+	ULONG64 CR4Value = __readcr4();
+	Log("InitVMCS, current CPU%i , processId: %p, CR3: %llx, CR4: %llx", processor, processId,CR3Value, CR4Value);
+	__vmx_vmwrite(GuestCr3, CR3Value);
+	__vmx_vmwrite(GuestCr4, CR4Value);
 
 	__vmx_vmwrite(GuestEsBase, 0);
 	__vmx_vmwrite(GuestCsBase, 0);
@@ -264,7 +268,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(HostIa32SYSENTERCS, __readmsr(MsrSysenterCs));
 	__vmx_vmwrite(HostCr0, __readcr0());
 	g_vcpu[processor].HostCR2 = __readcr2();
-	__vmx_vmwrite(HostCr3, __readcr3());
+	__vmx_vmwrite(HostCr3, g_SystemHostCr3);
 	__vmx_vmwrite(HostCr4, __readcr4());
 	__vmx_vmwrite(HostFsBase, __readmsr(MsrFsBase));
 	__vmx_vmwrite(HostGsBase, __readmsr(MsrGsBase));
@@ -279,7 +283,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(HostRsp, (SIZE_T)(VmmStack + VMM_STACK_SIZE - 0x1000));
 	//执行vmlaunch进入host，host从AsmVmmEntryPoint这个函数开始运行
 	__vmx_vmwrite(HostRip, (SIZE_T)AsmVmmEntryPoint);
-
+	
 	__vmx_vmlaunch();
 
 	//如果执行到这里,说明失败了

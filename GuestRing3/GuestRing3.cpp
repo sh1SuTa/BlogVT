@@ -6,8 +6,9 @@
 
 int main()
 {
-    ULONG_PTR result = UserVmcall(0, 100, 200);
-    std::cout << "result=" << result << std::endl;
+    
+    std::cout << "hello" << std::endl;
+    system("pause");
 }
 
 // 运行程序: Ctrl + F5 或调试 >“开始执行(不调试)”菜单

@@ -1,6 +1,8 @@
 #include"TinyVT.h"
 #include"HOOK.h"
 #include"CheckUtil.h"
+#include"DebugInfo.h"
+#include"CPU.h"
 #include<Ndis.h>
 
 TinyVT* AllVT[16] = {0};
@@ -113,21 +115,48 @@ EXTERN_C VOID DriverUnload(PDRIVER_OBJECT driver)
 }
 
 EXTERN_C VOID HookTest();
-
-
+#define IA32_APIC_BASE_MSR 0x1B
+ULONG64 g_SystemHostCr3 = 0;
+ULONG64 g_SystemHostCr4 = 0;
 NTSTATUS DriverEntry(_In_ PDRIVER_OBJECT driver, _In_  PUNICODE_STRING  path)
 {
 	//用不到的参数用UNREFERENCED_PARAMETER括起来，否则报错，也在属性->C/C++ ->“警告视为错误”关掉，这里及之后的文章里都不关
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
 	//driver->DriverUnload = DriverUnload;
-	
+	PEPROCESS systemProcess = nullptr;
+
+	NTSTATUS status = PsLookupProcessByProcessId(
+		(HANDLE)4,
+		&systemProcess
+	);
+	if (!NT_SUCCESS(status)) {
+
+		Log("PsLookupProcessByProcessId失败!");
+
+		return status;
+	}
+	KAPC_STATE apcState = {};
+
+	KeStackAttachProcess(systemProcess, &apcState);
+	g_SystemHostCr3 = __readcr3();
+	g_SystemHostCr4 = __readcr4();
+
+	KeUnstackDetachProcess(&apcState);
+
+	ObDereferenceObject(systemProcess);
+
+	Log(
+		"System Host CR3=%llX CR4=%llX",
+		g_SystemHostCr3,
+		g_SystemHostCr4
+	);
 	if (!InitEpt()) {
 		UseEpt = FALSE;
 		Log("Ept初始化失败!");
 		return STATUS_SUCCESS;
 	}
-
+	
 	KeGenericCallDpc(LoadVT, NULL);
 
 	//等一下所有核心加载完VT

@@ -2,6 +2,7 @@
 #include"CPU.h"
 #include"MsrBitmap.h"
 #include"ExitHandler.h"
+#include"DebugInfo.h"
 union EptViolationQualification {
 	ULONG64 all;
 	struct {
@@ -242,8 +243,8 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 
 	return ContinueVmx;
 }
-
-static ExitLoopTracker g_ExitTracker[64];
+static volatile LONG g_Cpu0LogCount = 0;
+static INIT_SNAPSHOT g_InitSnapshots[4] = {};
 EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 {
 	KIRQL irql = KeGetCurrentIrql();
@@ -252,48 +253,60 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	}
 
 	ULONG CurrentProcessorIndex = KeGetCurrentProcessorNumberEx(NULL);
+	if (CurrentProcessorIndex == 0) {
+		LONG count = InterlockedIncrement(&g_Cpu0LogCount);
+		if (count <= 8)
+		{
+			Log("current CPU%i , processId: %p, HOST CR3: %llx , CR4: %llx", CurrentProcessorIndex, PsGetCurrentProcessId(), __readcr3(), __readcr4());
+			SIZE_T guestCr3Vmcs = 0;
+			__vmx_vmread(GuestCr3, &guestCr3Vmcs);
+			Log("AttachedPID: %p , GuestCR3: %llx", PsGetProcessId(PsGetCurrentProcess()), guestCr3Vmcs);
+		}
+	}
 	VmExitInformation ExitReason = { 0 };
 	FlagRegister guestRflag = { 0 };
 	BOOLEAN ContinueVmx = TRUE;
 	ULONG_PTR Rip = 0;
 	__vmx_vmread(GuestRip, &Rip);
-	__vmx_vmread(VmExitReason, (SIZE_T*)(&ExitReason));
+	SIZE_T rawExitReason = 0;
 
-
-	/*
-	auto& tracker = g_ExitTracker[CurrentProcessorIndex];
-	if (tracker.Reason == (LONG)ExitReason.fields.reason &&tracker.Rip == (LONG64)Rip)
+	if (__vmx_vmread(VmExitReason, &rawExitReason) != 0)
 	{
-		LONG count = InterlockedIncrement(&tracker.Count);
-
-		if (count >= 64)
-		{
-			SIZE_T instLen = 0;
-
-			__vmx_vmread(VmExitInstructionLength, &instLen);
-
-			ULONG msrIndex = (ULONG)pGuestRegisters->cx;
-
-			KeBugCheckEx(
-				0x7A88,
-				ExitReason.all,
-				msrIndex,
-				Rip,instLen
-			);
-		}
+		KeBugCheckEx(0x7A90, 1, 0, 0, 0);
 	}
-	else
-	{
-		tracker.Reason = ExitReason.fields.reason;
-		tracker.Rip = Rip;
-		InterlockedExchange(&tracker.Count, 1);
-	}*/
+
+	ExitReason.all = (ULONG32)rawExitReason;
+
+
+	
+	
 	switch (ExitReason.fields.reason)
 	{
 	case ExitTripleFault: {
 		Log("TripleFault %llx", Rip);
 		//VmmAdjustGuestRip();
 		KeBugCheckEx(0x7777, Rip, 0, 0, 0);
+		break;
+	}
+	case ExitSipi:
+	{
+
+
+		SIZE_T exitQualification = 0;
+		__vmx_vmread(VmExitQualification, &exitQualification);
+		UCHAR sipiVector = (UCHAR)(exitQualification & 0xFF);
+		// 计算 CS Selector 和 Base
+		ULONG64 csSelector = (ULONG64)sipiVector << 8;
+		ULONG64 csBase = (ULONG64)sipiVector << 12;
+		// 设置 Guest 启动状态
+		__vmx_vmwrite(GuestCsSelector, csSelector);
+		__vmx_vmwrite(GuestCsBase, csBase);
+		__vmx_vmwrite(GuestRip, 0);
+
+		Log("Current CPU-%i ExitSipi ,vector= %02X,CS Selector = %llX,CS Base = %llX", CurrentProcessorIndex, sipiVector, csSelector, csBase);
+		__vmx_vmwrite(GuestActivityState, GUEST_ACTIVITY_ACTIVE);
+		__vmx_vmwrite(VmEntryInterruptionInformation, 0);
+		KeBugCheckEx(0x7A04, exitQualification, sipiVector, csSelector, csBase);
 		break;
 	}
 	case ExitEptMisconfig: {
@@ -500,7 +513,9 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		break;
 	}
 	case ExitInit: {
-		ULONG64 apicBase = __readmsr(MsrApicBase);
+		
+
+		/*
 		BOOLEAN isBsp = (apicBase & (1ULL << 8)) != 0;
 
 		VmxInitGuestStateAfterExitInit(pGuestRegisters, CurrentProcessorIndex);
@@ -520,30 +535,27 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 			Log(" CPU-%i is AP", CurrentProcessorIndex);
 			// AP 进入等待 SIPI 状态
 			__vmx_vmwrite(GuestActivityState,GUEST_ACTIVITY_WAIT_FOR_SIPI	);
-		}
-		break;
-	}
-	case ExitSipi: 
-	{
+		}*/
+
 		
+		INIT_SNAPSHOT* snapshot = &g_InitSnapshots[CurrentProcessorIndex];
 
-		SIZE_T exitQualification = 0;
-		__vmx_vmread(VmExitQualification, &exitQualification);
-		UCHAR sipiVector = (UCHAR)(exitQualification & 0xFF);
-		// 计算 CS Selector 和 Base
-		ULONG64 csSelector = (ULONG64)sipiVector << 8;
-		ULONG64 csBase = (ULONG64)sipiVector << 12;
-		// 设置 Guest 启动状态
-		__vmx_vmwrite(GuestCsSelector, csSelector);
-		__vmx_vmwrite(GuestCsBase, csBase);
-		__vmx_vmwrite(GuestRip, 0);
-
-		Log("Current CPU-%i ExitSipi ,vector= %02X,CS Selector = %llX,CS Base = %llX", CurrentProcessorIndex, sipiVector, csSelector, csBase);
-		__vmx_vmwrite(GuestActivityState, GUEST_ACTIVITY_ACTIVE);
-		__vmx_vmwrite(VmEntryInterruptionInformation, 0);
-		KeBugCheckEx(0x7A04, exitQualification, sipiVector, csSelector, csBase);
+		__vmx_vmread(GuestCr3, &snapshot->GuestCr3);
+		__vmx_vmread(GuestRsp, & snapshot->GuestRsp);
+		snapshot->GuestRip = Rip;
+		
+		InterlockedExchange(&snapshot->Valid, 1);
+		// 故意触发蓝屏，保存现场
+		KeBugCheckEx(
+			0xE2,
+			0x494E4954,  // INIT 标记
+			CurrentProcessorIndex,
+			(ULONG_PTR)Rip,
+			snapshot->GuestCr3
+		);
 		break;
 	}
+	
 	case ExitInvalidGuestState: {
 		SIZE_T guestCr4 = 0;
 		SIZE_T csAR = 0;
