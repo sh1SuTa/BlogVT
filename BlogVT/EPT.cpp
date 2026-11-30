@@ -8,7 +8,7 @@ Eptp EptP = { 0 };
 //分配的总内存的首地址
 PCHAR EptMem = 0;
 //有时候EPT并不是必须的，这里是是否启用EPT
-BOOLEAN UseEpt = FALSE;
+BOOLEAN UseEpt = TRUE;
 
 //通过物理地址获取对应的PTE
 EptCommonEntry* GetPteByPhyAddr(ULONG_PTR addr)
@@ -44,7 +44,7 @@ BOOLEAN InitEpt()
 	if (!EptMem) return FALSE;
 
 	//最后两页给PML4T和PDPT，这里类似一个每项大小为4KB的数组，第一项为(EptMem + 0 * PAGE_SIZE)
-	//最后一项为(EptMem + (1 + TOTAL_MEM + TOTAL_MEM * 512) * PAGE_SIZE)
+	//1 张 PML4T，1 张 PDPT，32 张 PDT，16384 张 PT
 	PML4T = (ULONG_PTR*)(EptMem + (TOTAL_MEM + TOTAL_MEM * 512) * PAGE_SIZE);
 	PDPT = (ULONG_PTR*)(EptMem + (1 + TOTAL_MEM + TOTAL_MEM * 512) * PAGE_SIZE);
 

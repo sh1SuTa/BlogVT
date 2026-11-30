@@ -118,9 +118,8 @@ EXTERN_C VOID HookTest();
 #define IA32_APIC_BASE_MSR 0x1B
 ULONG64 g_SystemHostCr3 = 0;
 ULONG64 g_SystemHostCr4 = 0;
-NTSTATUS DriverEntry(_In_ PDRIVER_OBJECT driver, _In_  PUNICODE_STRING  path)
+NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  path)
 {
-	//用不到的参数用UNREFERENCED_PARAMETER括起来，否则报错，也在属性->C/C++ ->“警告视为错误”关掉，这里及之后的文章里都不关
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
 	//driver->DriverUnload = DriverUnload;

@@ -39,7 +39,7 @@ void VmmAdjustGuestRip()
 	if (instLen == 0 || instLen > 15) {
 		KeBugCheckEx(0x7A89, rip, instLen, 0, 0);
 	}
-	__vmx_vmwrite(GuestRip, (SIZE_T)(rip + instLen));
+	__vmx_vmwrite(GuestRip, (rip + instLen));
 }
 
 //退出VT，这里我是CV了其他项目的
@@ -288,6 +288,49 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		KeBugCheckEx(0x7777, Rip, 0, 0, 0);
 		break;
 	}
+	case ExitInit: {
+
+
+		/*
+		BOOLEAN isBsp = (apicBase & (1ULL << 8)) != 0;
+
+		VmxInitGuestStateAfterExitInit(pGuestRegisters, CurrentProcessorIndex);
+		// 清除事件注入状态
+		__vmx_vmwrite(GuestInterruptibilityState, 0);
+		__vmx_vmwrite(VmEntryInterruptionInformation, 0);
+		if (isBsp)
+		{
+
+			Log("Current CPU-%i is BSP", CurrentProcessorIndex);
+			__vmx_vmwrite(
+				GuestActivityState,GUEST_ACTIVITY_ACTIVE
+			);
+		}
+		else
+		{
+			Log(" CPU-%i is AP", CurrentProcessorIndex);
+			// AP 进入等待 SIPI 状态
+			__vmx_vmwrite(GuestActivityState,GUEST_ACTIVITY_WAIT_FOR_SIPI	);
+		}*/
+
+
+		INIT_SNAPSHOT* snapshot = &g_InitSnapshots[CurrentProcessorIndex];
+
+		__vmx_vmread(GuestCr3, &snapshot->GuestCr3);
+		__vmx_vmread(GuestRsp, &snapshot->GuestRsp);
+		snapshot->GuestRip = Rip;
+
+		InterlockedExchange(&snapshot->Valid, 1);
+		// 故意触发蓝屏，保存现场
+		KeBugCheckEx(
+			0xE2,
+			0x494E4954,  // INIT 标记
+			CurrentProcessorIndex,
+			(ULONG_PTR)Rip,
+			snapshot->GuestCr3
+		);
+		break;
+	}
 	case ExitSipi:
 	{
 
@@ -512,49 +555,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		VmmAdjustGuestRip();
 		break;
 	}
-	case ExitInit: {
-		
-
-		/*
-		BOOLEAN isBsp = (apicBase & (1ULL << 8)) != 0;
-
-		VmxInitGuestStateAfterExitInit(pGuestRegisters, CurrentProcessorIndex);
-		// 清除事件注入状态
-		__vmx_vmwrite(GuestInterruptibilityState, 0);
-		__vmx_vmwrite(VmEntryInterruptionInformation, 0);
-		if (isBsp)
-		{
-
-			Log("Current CPU-%i is BSP", CurrentProcessorIndex);
-			__vmx_vmwrite(
-				GuestActivityState,GUEST_ACTIVITY_ACTIVE
-			);
-		}
-		else
-		{
-			Log(" CPU-%i is AP", CurrentProcessorIndex);
-			// AP 进入等待 SIPI 状态
-			__vmx_vmwrite(GuestActivityState,GUEST_ACTIVITY_WAIT_FOR_SIPI	);
-		}*/
-
-		
-		INIT_SNAPSHOT* snapshot = &g_InitSnapshots[CurrentProcessorIndex];
-
-		__vmx_vmread(GuestCr3, &snapshot->GuestCr3);
-		__vmx_vmread(GuestRsp, & snapshot->GuestRsp);
-		snapshot->GuestRip = Rip;
-		
-		InterlockedExchange(&snapshot->Valid, 1);
-		// 故意触发蓝屏，保存现场
-		KeBugCheckEx(
-			0xE2,
-			0x494E4954,  // INIT 标记
-			CurrentProcessorIndex,
-			(ULONG_PTR)Rip,
-			snapshot->GuestCr3
-		);
-		break;
-	}
+	
 	
 	case ExitInvalidGuestState: {
 		SIZE_T guestCr4 = 0;
@@ -590,9 +591,6 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	if (irql < DISPATCH_LEVEL) {
 		KeLowerIrql(irql);
 	}
-	//保存当前 Host CR2，恢复 Guest CR2
-	//g_vcpu[CurrentProcessorIndex].HostCr2 = __readcr2();
-	//__writecr2(g_vcpu[CurrentProcessorIndex].GuestCr2);
 	return ContinueVmx;
 }
 

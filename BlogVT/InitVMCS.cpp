@@ -85,9 +85,10 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 {
 	Ia32VmxBasicMsr vBMsr = { 0 };
 	vBMsr.all = __readmsr(MsrVmxBasic);
-
+//虚拟机执行控制字段
 	//配置基于pin的vm执行控制信息域
 	VmxPinBasedControls vm_pinctl_requested = { 0 };
+	//有些保留位设为0，有些设为1。
 	VmxPinBasedControls vm_pinctl = {
 		VmxAdjustControlValue((vBMsr.fields.vmx_capability_hint) ? MsrVmxTruePinbasedCtls: MsrVmxPinbasedCtls,
 							  vm_pinctl_requested.all) };
@@ -95,7 +96,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 
 
 
-	//配置基于处理器的主vm执行控制信息域
+	//配置基于处理器的主vm执行控制字段
 	VmxProcessorBasedControls vm_procctl_requested = { 0 };
 	//vm_procctl_requested.fields.cr3_load_exiting = TRUE;//拦截MOV to CR3
 	//vm_procctl_requested.fields.cr3_store_exiting = TRUE;//拦截mov from cr3
@@ -134,7 +135,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 
 
 
-	//配置vm-entry控制域
+//配置vm-entry控制域
 	VmxVmEntryControls vm_entryctl_requested = { 0 };
 	//vm_entryctl_requested.fields.load_debug_controls = TRUE;
 	vm_entryctl_requested.fields.ia32e_mode_guest = TRUE; //64系统必须填
@@ -146,7 +147,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 
 
 
-	//配置vm-exit控制信息域
+//配置vm-exit控制信息域
 	VmxVmExitControls vm_exitctl_requested = { 0 };
 	vm_exitctl_requested.fields.host_address_space_size = TRUE;//64系统必须填
 	VmxVmExitControls vm_exitctl = { VmxAdjustControlValue(
@@ -156,7 +157,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 
 
 
-	//配置其它控制域
+//配置其它控制域
 	Cr0 cr0_mask = { 0 };
 	Cr0 cr0_shadow = { __readcr0() };
 
@@ -188,7 +189,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	}
 
 
-	//配置guest state,主要是寄存器域
+//配置guest state,主要是寄存器域
 	Gdtr gdtr = { 0 };
 	_sgdt(&gdtr);
 
@@ -229,11 +230,11 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(GuestIa32SYSENTERCS, __readmsr(MsrSysenterCs));
 
 	__vmx_vmwrite(GuestCr0, __readcr0());
-	HANDLE processId = PsGetCurrentProcessId();
+	//HANDLE processId = PsGetCurrentProcessId();
 
 	ULONG64 CR3Value = __readcr3();
 	ULONG64 CR4Value = __readcr4();
-	Log("InitVMCS, current CPU%i , processId: %p, CR3: %llx, CR4: %llx", processor, processId,CR3Value, CR4Value);
+	//CPU0上的CR3是KDMapper，其他CR3为System（待验证）
 	__vmx_vmwrite(GuestCr3, CR3Value);
 	__vmx_vmwrite(GuestCr4, CR4Value);
 
@@ -257,7 +258,7 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(GuestIa32SYSENTERESP, __readmsr(MsrSysenterEsp));
 	__vmx_vmwrite(GuestIa32SYSENTEREIP, __readmsr(MsrSysenterEip));
 
-	//配置host state
+//配置host state
 	__vmx_vmwrite(HostEsSelector, AsmReadES() & 0xf8);
 	__vmx_vmwrite(HostCsSelector, AsmReadCS() & 0xf8);
 	__vmx_vmwrite(HostSsSelector, AsmReadSS() & 0xf8);
@@ -279,11 +280,14 @@ BOOLEAN TinyVT::InitVMCS(PVOID guestStack, PVOID guestResumeRip)
 	__vmx_vmwrite(HostIa32SYSENTERESP, __readmsr(MsrSysenterEsp));
 	__vmx_vmwrite(HostIa32SYSENTEREIP, __readmsr(MsrSysenterEip));
 
-	//执行vmlaunch进入host的时候的host运行的栈
+	// VM Exit 时，CPU 切换到 VMM 使用的 Host 栈
 	__vmx_vmwrite(HostRsp, (SIZE_T)(VmmStack + VMM_STACK_SIZE - 0x1000));
-	//执行vmlaunch进入host，host从AsmVmmEntryPoint这个函数开始运行
+	// VM Exit 时，CPU 从这里开始执行
 	__vmx_vmwrite(HostRip, (SIZE_T)AsmVmmEntryPoint);
-	
+	ULONG_PTR stackBase = (ULONG_PTR)VmmStack;
+	ULONG_PTR stackEnd = stackBase + VMM_STACK_SIZE;
+	ULONG_PTR hostRsp = stackEnd - 0x1000;
+	Log("InitVMCS, current CPU%i , VmmStack: %p, StackEnd: %llx, HostRsp: %llx", processor, VmmStack, stackEnd, hostRsp);
 	__vmx_vmlaunch();
 
 	//如果执行到这里,说明失败了
