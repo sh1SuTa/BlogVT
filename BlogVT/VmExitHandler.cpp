@@ -188,7 +188,19 @@ VOID EptViolationHandle()
 		}
 	}
 	else {
-		KeBugCheckEx(0x7748, 0, 0, 0, 0);
+		ULONG64 exitQualification = 0;
+
+		__vmx_vmread(
+			VmExitQualification,
+			&exitQualification
+		);
+		ULONG64 gla = 0;
+
+		__vmx_vmread(
+			VmExitGuestLinearAddress,
+			&gla
+		);
+		KeBugCheckEx(0x7748, ExitPhyAddr, exitQualification, gla, 0);
 	}
 }
 

@@ -1,7 +1,7 @@
 #include"TinyVT.h"
 
 //一共要管理多大的内存
-#define TOTAL_MEM 32
+#define TOTAL_MEM 64
 
 //指向整个EPT的指针
 Eptp EptP = { 0 };

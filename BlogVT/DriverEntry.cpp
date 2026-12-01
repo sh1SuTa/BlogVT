@@ -150,6 +150,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
+	
 	if (!InitEpt()) {
 		UseEpt = FALSE;
 		Log("Ept≥ı ºªØ ß∞‹!");
