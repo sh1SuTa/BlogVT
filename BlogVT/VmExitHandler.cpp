@@ -170,7 +170,34 @@ VOID EptViolationHandle()
 	if (hookInfo)
 	{
 		EptCommonEntry* pte = GetPteByPhyAddr(ExitPhyAddr);
-
+		/*
+			┌──────────────────────┐
+			│      FakePage							  │
+			│     R = 0 W = 0 X = 1					  │
+			└──────────┬───────────┘
+			│
+			Read / Write
+			│
+			▼
+			EPT Violation
+			│
+			▼
+			┌──────────────────────┐
+			│      RealPage							  │
+			│     R = 1 W = 1 X = 0				      │
+			└──────────┬───────────┘
+			│
+			Execute Fetch
+			│
+			▼
+			EPT Violation
+			│
+			▼
+			┌──────────────────────┐
+			│      FakePage							  │
+			│     R = 0 W = 0 X = 1					  │
+			└──────────────────────┘
+			*/
 		//如果触发EptViolation时，当前页是能执行，而这里只有两种情况，要么能执行不能读写，要么能读写不能执行
 		//能执行说明它是读或写只能执行的页面而触发了EptViolation，让它读写原函数页
 		if (pte->fields.execute_access) {

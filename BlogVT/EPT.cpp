@@ -14,16 +14,15 @@ BOOLEAN UseEpt = TRUE;
 EptCommonEntry* GetPteByPhyAddr(ULONG_PTR addr)
 {
 	//根据9 9 9 9 12 分页获取各个表的下标
+	//1 张 PML4T，1 张 PDPT，32 张 PDT，16384 张 PT
 	ULONG_PTR PDPT_Index = (addr >> (9 + 9 + 12)) & 0x1FF;
 	ULONG_PTR PDT_Index = (addr >> (9 + 12)) & 0x1FF;
 	ULONG_PTR PT_Index = (addr >> 12) & 0x1FF;
 
 	//求得每一等分，每一等分是一个PDT+512个PT，排除后两页
-	ULONG_PTR offset = (TOTAL_MEM + TOTAL_MEM * 512) / 513;
-	//得到目标等分，第一页是PDT，不要
-	offset = offset * PDPT_Index + 1;
-	//得到对应PT
-	offset = offset + PDT_Index;
+	//PDPT_Index得到哪张是PDT，第一页是PDT，不要
+	//{ [PDT + 512个PT] , [PDT + 512个PT], [PDT + 512个PT]... ...共32个，PML4T，PDPT }
+	ULONG_PTR offset =513 * PDPT_Index	+ 1+ PDT_Index;
 
 	ULONG_PTR* PTE = (ULONG_PTR*)(EptMem + offset * PAGE_SIZE) + PT_Index;
 	return (EptCommonEntry*)PTE;

@@ -85,13 +85,14 @@ ULONG_PTR GetWriteCodeLen(PVOID buffer)
 
 	for (size_t i = 0; i < 45; i += instruction.length)
 	{
+
+		if (i >= 12) return i;
 		if (!nmd_decode_x86((char*)buffer + i, buffer_end - ((char*)buffer + i), &instruction, NMD_X86_MODE_64, NMD_X86_DECODER_FLAGS_MINIMAL))
 			break;
 #pragma warning(push)
 #pragma warning(disable:4245)
 		nmd_format_x86(&instruction, formatted_instruction, NMD_X86_INVALID_RUNTIME_ADDRESS, NMD_X86_FORMAT_FLAGS_DEFAULT);
 #pragma warning(pop)
-		if (i >= 12) return i;
 	}
 
 	return 0;
@@ -133,17 +134,12 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun)
 {
 	PVOID OriginalFunHeadCode = 0;
 	/*
-	跳到代理函数用
-	push 代理地址
-	ret
-	的方式来HOOK
-
 	跳到代理函数千万不能用jmp qword ptr [***]的方式，
 	这样会读取该指令之后的地址(该指令之后的地址存储代理函数地址)
 	导致不停触发EptViolation
 	*/
-	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";
-	UCHAR JmpOriginalFun[] = "\xFF\x25\x00\x00\x00\x00\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF";
+	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";//mov rax, FakeFun; push rax; ret
+	UCHAR JmpOriginalFun[] = "\xFF\x25\x00\x00\x00\x00\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF";//jmp qword ptr [rip+0]
 
 	if (GetHookInfoByFunAddr(FunAddr)) return NULL;
 
@@ -152,9 +148,9 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun)
 	*/
 	memcpy(JmpFakeAddr + 2, &FakeFun, 8);
 
-	//配置跳回去的代码
-	ULONG_PTR WriteLen = GetWriteCodeLen((PVOID)FunAddr);
-	ULONG_PTR JmpOriginalAddr = FunAddr + WriteLen;
+	
+	ULONG_PTR WriteLen = GetWriteCodeLen((PVOID)FunAddr);//被覆盖的长度
+	ULONG_PTR JmpOriginalAddr = FunAddr + WriteLen;//要跳回去的地址
 	memcpy(JmpOriginalFun + 6, &JmpOriginalAddr, 8);
 
 	//复制原函数页面
@@ -167,7 +163,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun)
 	memcpy(OriginalFunHeadCode, (PVOID)FunAddr, WriteLen);
 	memcpy((PCHAR)(OriginalFunHeadCode)+WriteLen, JmpOriginalFun, 14);
 
-	//配置用于执行的假页面
+	//假页面塞上跳转到代理函数的代码
 	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);
 	RtlFillMemory((PVOID)(fakePage + offset), WriteLen, 0x90);
 	memcpy((PVOID)(fakePage + offset), &JmpFakeAddr, 12);
