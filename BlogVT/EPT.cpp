@@ -49,9 +49,9 @@ BOOLEAN InitLargePages()
 		pdpt[i] = MmGetPhysicalAddress(PD).QuadPart | EPT_RWX;
 		for (size_t PD_index = 0; PD_index < 512; PD_index++)
 		{
-			ULONG64 pa =((i * 512) + PD_index) * 2 * 1024 * 1024;
+			ULONG64 PDE = ((i * 512) + PD_index) * 2 * 1024 * 1024;//2MB=2*1024*1024
 			PD[PD_index] =
-				pa |
+				PDE |
 				EPT_RWX |
 				EPT_WB |
 				EPT_LARGE;
@@ -68,7 +68,20 @@ BOOLEAN InitLargePages()
 	EptP.fields.page_walk_length = 3;
 	return TRUE;
 }
+EptCommonEntry* GetPDEByGpa_ForLargePage(ULONG_PTR addr)
+{
+	// Implementation for getting PDE by guest physical address
+	ULONG_PTR PDPT_Index = (addr >> (9 + 9 + 12)) & 0x1FF;
+	ULONG_PTR PDT_Index = (addr >> (9 + 12)) & 0x1FF;
+	//剩下21位0:20是页内偏移
+	// 每个 PDPT 项对应一个 PDT
 
+	ULONG_PTR* PDT =
+		(ULONG_PTR*)(EptMem + PDT_Index * PAGE_SIZE);
+
+	return (EptCommonEntry*)&PDT[PDT_Index];
+
+}
 BOOLEAN InitEpt()
 {
 	if (!UseEpt) {
