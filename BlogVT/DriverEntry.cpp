@@ -3,6 +3,7 @@
 #include"CheckUtil.h"
 #include"DebugInfo.h"
 #include"CPU.h"
+#include"EPT.h"
 #include<Ndis.h>
 
 TinyVT* AllVT[16] = {0};
@@ -151,7 +152,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr4
 	);
 	
-	if (!InitEpt()) {
+	if (!InitLargePages()) {
 		UseEpt = FALSE;
 		Log("Ept≥ı ºªØ ß∞‹!");
 		return STATUS_SUCCESS;

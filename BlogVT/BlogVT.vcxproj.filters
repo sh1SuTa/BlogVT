@@ -96,6 +96,9 @@
     <ClInclude Include="DebugInfo.h">
       <Filter>context</Filter>
     </ClInclude>
+    <ClInclude Include="EPT.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <MASM Include="Asm.asm">

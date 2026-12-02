@@ -166,6 +166,7 @@
     <ClInclude Include="MsrBitmap.h" />
     <ClInclude Include="nmd_assembly.h" />
     <ClInclude Include="TinyVT.h" />
+    <ClInclude Include="EPT.h" />
   </ItemGroup>
   <ItemGroup>
     <MASM Include="Asm.asm" />
