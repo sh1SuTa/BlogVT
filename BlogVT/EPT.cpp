@@ -71,7 +71,6 @@ BOOLEAN InitLargePages()
 EptCommonEntry* GetPDEByGpa_ForLargePage(ULONG_PTR addr)
 {
 	// Implementation for getting PDE by guest physical address
-	ULONG_PTR PDPT_Index = (addr >> (9 + 9 + 12)) & 0x1FF;
 	ULONG_PTR PDT_Index = (addr >> (9 + 12)) & 0x1FF;
 	//剩下21位0:20是页内偏移
 	// 每个 PDPT 项对应一个 PDT

@@ -121,6 +121,7 @@ ULONG64 g_SystemHostCr3 = 0;
 ULONG64 g_SystemHostCr4 = 0;
 NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  path)
 {
+
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
 	//driver->DriverUnload = DriverUnload;
@@ -151,13 +152,19 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
-	
+#if EPT_USE_LARGE_PAGE
 	if (!InitLargePages()) {
 		UseEpt = FALSE;
 		Log("Ept初始化失败!");
 		return STATUS_SUCCESS;
 	}
-	
+#else
+	if (!InitEpt()) {
+		UseEpt = FALSE;
+		Log("Ept初始化失败!");
+		return STATUS_SUCCESS;
+	}
+#endif
 	KeGenericCallDpc(LoadVT, NULL);
 
 	//等一下所有核心加载完VT

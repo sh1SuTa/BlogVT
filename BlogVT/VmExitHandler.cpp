@@ -3,6 +3,7 @@
 #include"MsrBitmap.h"
 #include"ExitHandler.h"
 #include"DebugInfo.h"
+#include"EPT.h"
 union EptViolationQualification {
 	ULONG64 all;
 	struct {
@@ -169,12 +170,16 @@ VOID EptViolationHandle()
 
 	if (hookInfo)
 	{
-		EptCommonEntry* pte = GetPteByPhyAddr(ExitPhyAddr);
+#if EPT_USE_LARGE_PAGE
+		EptCommonEntry* pte = GetPDEByGpa_ForLargePage(ExitPhyAddr);
+#else
+		EptCommonEntry* pte = GetPTEByGpa(ExitPhyAddr);
+#endif
 		/*
 			┌──────────────────────┐
 			│      FakePage							  │
 			│     R = 0 W = 0 X = 1					  │
-			└──────────┬───────────┘
+			├──────────────────────┘
 			│
 			Read / Write
 			│
@@ -255,7 +260,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	case CallEptHook:
 		//HOOK的时候，把原函数所在页改成复制出来的页面，并且只能执行
 		hookInfo = (PEptHookInfo)param;
-		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
+		pte = GetPDEByGpa_ForLargePage(hookInfo->RealPagePhyAddr);
 		if (pte) {
 			pte->fields.physial_address = hookInfo->FakePagePhyAddr >> 12;
 			pte->fields.execute_access = 1;
@@ -266,7 +271,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	case CallEptUnHook:
 		//HOOK的时候，把原函数所在页改回去，并且赋予全部权限
 		hookInfo = (PEptHookInfo)param;
-		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
+		pte = GetPDEByGpa_ForLargePage(hookInfo->RealPagePhyAddr);
 		if (pte) {
 			pte->fields.physial_address = hookInfo->RealPagePhyAddr >> 12;
 			pte->fields.execute_access = 1;
