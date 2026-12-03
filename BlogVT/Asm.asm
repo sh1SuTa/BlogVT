@@ -2,6 +2,7 @@ PUBLIC AsmVmxLaunch
 EXTERN VmexitHandler:PROC
 EXTERN VmxRestoreHostCr2:PROC
 EXTERN VmxSaveHostCr2:PROC
+EXTERN resumeFailed:PROC
 ;用于存储和恢复Guest环境
 ;相当于32位的pushed和poped
 PUSHAQ MACRO
@@ -124,7 +125,9 @@ AsmVmmEntryPoint PROC
 
 	POPAQ
 	vmresume		;会根据vmcs的guest域进行恢复guest状态,只是通用寄存器需要手动恢复
-	jmp ErrorHandler	;如果回Guest失败才会执行这里
+    sub rsp, 30h
+	call resumeFailed	;如果回Guest失败才会执行这里
+    add rsp, 30h
 ExitVmx:
 	POPAQ
 	vmxoff			;执行完后rax=rflags,rdx=原来的栈,rcx=导致vmexit的下一条指令地址

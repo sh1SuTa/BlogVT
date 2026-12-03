@@ -37,9 +37,6 @@
     <ClCompile Include="InitVMCS.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="VmExitHandler.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="EPT.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -60,6 +57,12 @@
     </ClCompile>
     <ClCompile Include="CheckUtil.c">
       <Filter>util</Filter>
+    </ClCompile>
+    <ClCompile Include="DebugInfo.c">
+      <Filter>context</Filter>
+    </ClCompile>
+    <ClCompile Include="VmExitHandler.cpp">
+      <Filter>VMExit</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

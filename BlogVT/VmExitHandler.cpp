@@ -287,6 +287,9 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 
 	return ContinueVmx;
 }
+EXTERN_C void resumeFailed() {
+	KeBugCheckEx(0x7778, 0, 0, 0, 0);
+}
 static volatile LONG g_ExitXsetbv = 0;
 static volatile LONG g_ExitRdtscp = 0;
 static volatile LONG g_ExitRdtsc = 0;
@@ -294,6 +297,8 @@ static volatile LONG g_ExitInvlpg = 0;
 static volatile LONG g_ExitInvd = 0;
 static volatile LONG g_ExitInvvpid = 0;
 static volatile LONG g_ExitCpuid = 0;
+static volatile LONG g_ExitVmcall = 0;
+static VcpuDeadlockState s[16] ;
 static INIT_SNAPSHOT g_InitSnapshots[4] = {};
 EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 {
@@ -314,11 +319,15 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 
 	if (__vmx_vmread(VmExitReason, &rawExitReason) != 0)
 	{
+		Log("读取退出原因失败！");
 		KeBugCheckEx(0x7A90, 1, 0, 0, 0);
 	}
 
 	ExitReason.all = (ULONG32)rawExitReason;
-
+	if (detect_guest_deadlock(&s[CurrentProcessorIndex], ExitReason.fields.reason, Rip))
+	{
+		KeBugCheckEx(0x7777, Rip, ExitReason.fields.reason, 0, 0);
+	}
 
 	
 	
@@ -327,7 +336,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	case ExitTripleFault: {
 		Log("TripleFault %llx", Rip);
 		//VmmAdjustGuestRip();
-		KeBugCheckEx(0x7777, Rip, 0, 0, 0);
+		KeBugCheckEx(0x7702, Rip, 0, 0, 0);
 		break;
 	}
 	case ExitInit: {
@@ -458,6 +467,11 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	}
 	case ExitVmcall:
 	{
+		LONG count = InterlockedIncrement(&g_ExitVmcall);
+		if (count > 100 && count < 1000) {
+			Log("ExitVmcall count > 100");
+			KeBugCheckEx(0x7718, Rip, 0, 0, 0);
+		}
 		ContinueVmx = VmCallHandle(pGuestRegisters);
 		//如果不是退出VT，跳过VmCall指令继续执行
 		if (ContinueVmx) VmmAdjustGuestRip();

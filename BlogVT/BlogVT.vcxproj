@@ -143,6 +143,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CheckUtil.c" />
+    <ClCompile Include="DebugInfo.c" />
     <ClCompile Include="DriverEntry.cpp" />
     <ClCompile Include="EPT.cpp" />
     <ClCompile Include="EptHook.cpp" />

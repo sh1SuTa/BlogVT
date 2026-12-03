@@ -22,3 +22,10 @@ struct INIT_SNAPSHOT
     ULONG VmreadFailureMask;
 };
 
+typedef struct {
+    ULONG64 last_exit_reason;
+    ULONG64 last_rip;
+    ULONG same_state_streak;
+    ULONG64 first_seen_timestamp;
+} VcpuDeadlockState;
+EXTERN_C BOOLEAN detect_guest_deadlock(VcpuDeadlockState* s, ULONG64 exit_reason, ULONG64 guest_rip);
