@@ -287,7 +287,13 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 
 	return ContinueVmx;
 }
-static volatile LONG g_Cpu0LogCount = 0;
+static volatile LONG g_ExitXsetbv = 0;
+static volatile LONG g_ExitRdtscp = 0;
+static volatile LONG g_ExitRdtsc = 0;
+static volatile LONG g_ExitInvlpg = 0;
+static volatile LONG g_ExitInvd = 0;
+static volatile LONG g_ExitInvvpid = 0;
+static volatile LONG g_ExitCpuid = 0;
 static INIT_SNAPSHOT g_InitSnapshots[4] = {};
 EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 {
@@ -297,16 +303,8 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	}
 
 	ULONG CurrentProcessorIndex = KeGetCurrentProcessorNumberEx(NULL);
-	if (CurrentProcessorIndex == 0) {
-		LONG count = InterlockedIncrement(&g_Cpu0LogCount);
-		if (count <= 8)
-		{
-			Log("current CPU%i , processId: %p, HOST CR3: %llx , CR4: %llx", CurrentProcessorIndex, PsGetCurrentProcessId(), __readcr3(), __readcr4());
-			SIZE_T guestCr3Vmcs = 0;
-			__vmx_vmread(GuestCr3, &guestCr3Vmcs);
-			Log("AttachedPID: %p , GuestCR3: %llx", PsGetProcessId(PsGetCurrentProcess()), guestCr3Vmcs);
-		}
-	}
+	
+	
 	VmExitInformation ExitReason = { 0 };
 	FlagRegister guestRflag = { 0 };
 	BOOLEAN ContinueVmx = TRUE;
@@ -444,12 +442,18 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		pGuestRegisters->cx = result[2];
 		pGuestRegisters->dx = result[3];
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitCpuid);
+		if (count > 100&&count<1000) {
+			Log("CPUID count > 100 but<1k");
+			//KeBugCheckEx(0x7710, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitIoInstruction:
 	{
 		Log("ExitIoInstruction");
 		VmmAdjustGuestRip();
+		KeBugCheckEx(0x7730, Rip, 0, 0, 0);
 		break;
 	}
 	case ExitVmcall:
@@ -478,6 +482,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 			__vmx_vmread(VmExitInstructionLength, &exit_inst_length);
 			__vmx_vmwrite(VmEntryInstructionLength, exit_inst_length);
 		}
+		KeBugCheckEx(0x7700, Rip, 0, 0, 0);
 		break;
 	}
 	case ExitMonitorTrapFlag:
@@ -537,11 +542,15 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	}
 	case ExitInvvpid:
 	{
-		Log("vm inst %d", ExitReason.fields.reason);
+		Log("vm ExitInvvpid ");
 		__vmx_vmread(GuestRflags, (SIZE_T*)&guestRflag);
 		guestRflag.fields.cf = 1;
 		__vmx_vmwrite(GuestRflags, guestRflag.all);
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitInvvpid);
+		if (count > 100) {
+			KeBugCheckEx(0x7753, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitInvd:
@@ -549,6 +558,10 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		Log("ExitInvd");
 		AsmInvd();
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitInvd);
+		if (count > 100) {
+			KeBugCheckEx(0x7713, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitInvlpg:
@@ -561,6 +574,10 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		desc.linear_address = eq.all;
 		AsmInvvpid(kIndividualAddressInvalidation, (SIZE_T*)&desc);
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitInvlpg);
+		if (count > 100) {
+			KeBugCheckEx(0x7714, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitRdtsc:
@@ -572,6 +589,10 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		pGuestRegisters->dx = tsc.HighPart;
 		pGuestRegisters->ax = tsc.LowPart;
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitRdtsc);
+		if (count > 100) {
+			KeBugCheckEx(0x7716, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitRdtscp:
@@ -585,6 +606,10 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		pGuestRegisters->ax = tsc.LowPart;
 		pGuestRegisters->cx = tsc_aux;
 		VmmAdjustGuestRip();
+		LONG count = InterlockedIncrement(&g_ExitRdtscp);
+		if (count > 100) {
+			KeBugCheckEx(0x7751, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	case ExitXsetbv:
@@ -596,7 +621,11 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		value.HighPart = pGuestRegisters->dx;
 		_xsetbv(pGuestRegisters->cx, value.QuadPart);
 
-		VmmAdjustGuestRip();
+		VmmAdjustGuestRip(); 
+		LONG count = InterlockedIncrement(&g_ExitXsetbv); 
+		if (count > 100) {
+			KeBugCheckEx(0x7755, Rip, 0, 0, 0);
+		}
 		break;
 	}
 	

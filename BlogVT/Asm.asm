@@ -168,6 +168,23 @@ errorWithCode:
     ret
 AsmInvvpid ENDP
 
+; int AsmInvept(UINT32 type, InvEptDescriptor* descriptor);
+; 修改 EPT 后必须调用，否则 CPU 使用旧的 EPT TLB 缓存，导致 EptViolation 死循环
+AsmInvept PROC
+    invept rcx, oword ptr [rdx]
+    jz invept_errorWithCode        ; if (ZF) jmp
+    jc invept_errorWithoutCode     ; if (CF) jmp
+    xor rax, rax                   ; return VMX_OK
+    ret
+
+invept_errorWithoutCode:
+    mov rax, VMX_ERROR_WITHOUT_STATUS
+    ret
+
+invept_errorWithCode:
+    mov rax, VMX_ERROR_WITH_STATUS
+    ret
+AsmInvept ENDP
 
 ; void AsmWriteGDT(_In_ const GDTR *gdtr);
 AsmWriteGDT PROC
