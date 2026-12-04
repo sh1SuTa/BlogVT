@@ -114,10 +114,10 @@ AsmVmmEntryPoint PROC
 
 	mov rcx,rsp
 	sub rsp,50h
-	call VmexitHandler;该函数执行有三种结果,一种是遇到非预期的vmexit直接断点.返回true继续运行,需要vmresume. 返回false关闭vmx,回到guest
-	add rsp,50h ;遵循至少32 字节 Shadow Space以及RSP的16字节对齐
-	test al,al
-	jz ExitVmx		;返回0则退出vmx
+	call VmexitHandler  ;该函数执行有三种结果,一种是遇到非预期的vmexit直接断点.返回true继续运行,需要vmresume. 返回false关闭vmx,回到guest
+	add rsp,50h         ;遵循至少32 字节 Shadow Space以及RSP的16字节对齐
+	test al,al          ;ax 的低 8 位
+	jz ExitVmx		    ;返回0则退出vmx
 
     sub rsp, 50h    ;保存 Host CR2
     call VmxSaveHostCr2 ;ExitHandler.c
@@ -130,7 +130,7 @@ AsmVmmEntryPoint PROC
     add rsp, 30h
 ExitVmx:
 	POPAQ
-	vmxoff			;执行完后rax=rflags,rdx=原来的栈,rcx=导致vmexit的下一条指令地址
+	vmxoff			;执行完后rax=rflags,rdx=原来的栈,rcx=导致vmexit的下一条指令地址,CR3需要手动切换
 	jz ErrorHandler             ; if (ZF) jmp
     jc ErrorHandler             ; if (CF) jmp
     push rax
@@ -139,7 +139,7 @@ ExitVmx:
     push rcx
     ret                     ; jmp AddressToReturn
 ErrorHandler:
-    int 3
+    int 3   ;导致1e蓝屏，参数1：ffffffff`80000003
 AsmVmmEntryPoint ENDP
 
 

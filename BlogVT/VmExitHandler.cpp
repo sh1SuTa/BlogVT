@@ -85,7 +85,6 @@ void VmxPrepareOff(GpRegisters* pGuestRegisters)
 	rflags.fields.zf = FALSE;
 	rflags.fields.sf = FALSE;
 	rflags.fields.of = FALSE;
-	rflags.fields.cf = FALSE;
 	rflags.fields.zf = FALSE;
 
 	// Set registers used after VMXOFF to recover the context. Volatile
@@ -261,11 +260,11 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	EptCommonEntry* pte = 0;
 	PEptHookInfo hookInfo = 0;
 
+	Log("vmcall(%llu)", num);
 	switch (num)
 	{
 	case CallExitVT://call 0表示关闭VT
 		ContinueVmx = FALSE;
-		Log("vmcall(0)");
 		VmxPrepareOff(pGuestRegisters);
 		break;
 	case CallEptHook:
@@ -481,11 +480,6 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	}
 	case ExitVmcall:
 	{
-		LONG count = InterlockedIncrement(&g_ExitVmcall);
-		if (count > 100 && count < 1000) {
-			Log("ExitVmcall count > 100");
-			KeBugCheckEx(0x7718, Rip, 0, 0, 0);
-		}
 		ContinueVmx = VmCallHandle(pGuestRegisters);
 		//如果不是退出VT，跳过VmCall指令继续执行
 		if (ContinueVmx) VmmAdjustGuestRip();

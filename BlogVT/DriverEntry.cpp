@@ -39,8 +39,8 @@ EXTERN_C VOID LoadVT(
 	
 	if (CheckVTSupport() && CheckVTEnable())
 	{
-		TinyVT* tinyVt = (TinyVT*)ExAllocatePool2(
-			POOL_FLAG_NON_PAGED, sizeof(TinyVT), 'tVTp');
+		//非分页内存，DISPATCH_LEVEL等级下访问分页内存可能触发缺页异常IRQL_NOT_LESS_OR_EQUAL
+		TinyVT* tinyVt = (TinyVT*)ExAllocatePool2(POOL_FLAG_NON_PAGED, sizeof(TinyVT), 'tVTp');
 		if (tinyVt == NULL) {
 			Log("[CPU:%d]ExAllocatePoolWithTag 失败", index);
 			goto done;
@@ -129,8 +129,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	PEPROCESS systemProcess = nullptr;
 
 	NTSTATUS status = PsLookupProcessByProcessId(
-		(HANDLE)4,
-		&systemProcess
+		(HANDLE)4,&systemProcess
 	);
 	if (!NT_SUCCESS(status)) {
 
