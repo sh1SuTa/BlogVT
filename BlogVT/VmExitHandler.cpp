@@ -334,11 +334,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		KeBugCheckEx(0x7A90, 1, 0, 0, 0);
 	}
 
-	ExitReason.all = (ULONG32)rawExitReason;
-	if (detect_guest_deadlock(&s[CurrentProcessorIndex], ExitReason.fields.reason, Rip))
-	{
-		KeBugCheckEx(0x7777, Rip, ExitReason.fields.reason, 0, 0);
-	}
+	
 
 	
 	
@@ -463,8 +459,8 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		pGuestRegisters->dx = result[3];
 		VmmAdjustGuestRip();
 		LONG count = InterlockedIncrement(&g_ExitCpuid);
-		if (count > 100&&count<1000) {
-			Log("CPUID count > 100 but<1k");
+		if (count > 100&&count<101) {
+			Log("CPUID count > 100 ");
 			//KeBugCheckEx(0x7710, Rip, 0, 0, 0);
 		}
 		break;
