@@ -158,7 +158,17 @@ VOID ReadWriteMsrHandle(GpRegisters* pGuestRegisters, BOOLEAN isRead)
 	}
 }
 
-
+// 修改任何 EPT 条目（权限/物理页）后必须调用，刷新 EPT TLB
+// （guest-physical -> host-physical 翻译缓存）。否则 CPU 沿用旧翻译，
+// 同一条指令反复触发 EptViolation，表现为画面卡死且不会蓝屏。
+static VOID InvalidateEptTlb()
+{
+	SIZE_T eptp = 0;
+	__vmx_vmread(EptPointer, &eptp);
+	InvEptDescriptor desc = {};
+	desc.ept_pointer.all = eptp;
+	AsmInvept(kSingleContextInvalidation, &desc);
+}
 VOID EptViolationHandle()
 {
 	//获取触发EptViolation的地址
@@ -218,6 +228,7 @@ VOID EptViolationHandle()
 			pte->fields.write_access = 0;
 			pte->fields.physial_address = hookInfo->FakePagePhyAddr >> 12;
 		}
+		InvalidateEptTlb();
 	}
 	else {
 		ULONG64 exitQualification = 0;
