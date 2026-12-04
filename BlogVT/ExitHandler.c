@@ -135,11 +135,27 @@ void VmxInitGuestStateAfterExitInit(GpRegisters* guestRegs, ULONG currentCPU
 void ExitExceptionOrNmi_Handle(ULONG_PTR Rip) {
 	VmExitInterruptionInformationField exception = { 0 };
 	__vmx_vmread(VmExitInterruptionInformation, (SIZE_T*)&exception);
+	SIZE_T rawInfo = 0;
+	unsigned char infoStatus =__vmx_vmread(VmExitInterruptionInformation, &rawInfo);
+	if (infoStatus != 0)
+	{
+		SIZE_T vmInstructionError = 0;
+
+		if (infoStatus == 1)
+		{
+			__vmx_vmread(0x4400, &vmInstructionError);
+		}
+
+		KeBugCheckEx(0x7700B, Rip, infoStatus, vmInstructionError, 0);
+		return;
+	}
+	ULONG32 info = (ULONG32)rawInfo;
+	ULONG valid = (info >> 31) & 1;
 	// Exit Reason 为 Exception or NMI 时，Valid 应当为 1
-	if (!exception.fields.valid)
+	if (!valid)
 	{
 		DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Invalid VM_EXIT_INTERRUPTION_INFO");
-		KeBugCheckEx(0x7700A, Rip, 0, 0, 0);
+		KeBugCheckEx(0x7700A, Rip, 0, rawInfo, infoStatus);
 	}
 	// VM-exit 和 VM-entry 的 bit 12 定义不同
 	// 只保留 Vector、Interruption Type、Error Code Valid 和 Valid

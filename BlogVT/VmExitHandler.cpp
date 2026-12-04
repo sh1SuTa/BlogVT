@@ -327,13 +327,13 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	ULONG_PTR Rip = 0;
 	__vmx_vmread(GuestRip, &Rip);
 	SIZE_T rawExitReason = 0;
-
 	if (__vmx_vmread(VmExitReason, &rawExitReason) != 0)
 	{
 		Log("读取退出原因失败！");
 		KeBugCheckEx(0x7A90, 1, 0, 0, 0);
 	}
 
+	ExitReason.all = (ULONG32)rawExitReason;
 	
 
 	
