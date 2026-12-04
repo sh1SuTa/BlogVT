@@ -1,5 +1,5 @@
 #include"def.h"
-
+#include"util.h"
 BOOLEAN CheckVTSupport()
 {
 	int ctx[4] = { 0 };
@@ -64,4 +64,73 @@ PVOID kmalloc(ULONG_PTR size)
 void kfree(PVOID p)
 {
 	if (p) MmFreeContiguousMemory((PVOID)p);
+}
+BOOLEAN IsPhysicalAddressInRam(PPHYSICAL_MEMORY_RANGE memRanges, ULONG64 PhysicalAddress)
+{
+
+	if (!memRanges)
+		return FALSE;
+
+	BOOLEAN isRam = FALSE;
+
+	for (ULONG i = 0; ; i++)
+	{
+		ULONG64 start = memRanges[i].BaseAddress.QuadPart;
+		ULONG64 size = memRanges[i].NumberOfBytes.QuadPart;
+
+		// 数组结束
+		if (start == 0 && size == 0)
+			break;
+
+		ULONG64 end = start + size;
+
+		if (PhysicalAddress >= start && PhysicalAddress < end)
+		{
+			isRam = TRUE;
+			break;
+		}
+	}
+
+
+	return isRam;
+}
+BOOLEAN IsPhysicalRangeInRam(PPHYSICAL_MEMORY_RANGE memRanges,
+	ULONG64 PhysicalAddress,
+	SIZE_T Size
+)
+{
+	if (Size == 0 || PhysicalAddress > MAXULONG64 - Size)
+		return FALSE;
+
+
+	if (!memRanges)
+		return FALSE;
+
+	BOOLEAN isRam = FALSE;
+
+	ULONG64 rangeEnd = PhysicalAddress + Size;
+
+	for (ULONG i = 0; ; i++)
+	{
+		ULONG64 start = memRanges[i].BaseAddress.QuadPart;
+		ULONG64 length = memRanges[i].NumberOfBytes.QuadPart;
+
+		if (start == 0 && length == 0)// 数组结束
+			break;
+
+		if (start > MAXULONG64 - length)
+			continue;
+
+		ULONG64 end = start + length;
+
+		// 判断整个目标区域是否处于 RAM 范围内
+		if (PhysicalAddress >= start && rangeEnd <= end)
+		{
+			isRam = TRUE;
+			break;
+		}
+	}
+
+
+	return isRam;
 }

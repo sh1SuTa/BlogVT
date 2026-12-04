@@ -168,6 +168,7 @@
     <ClInclude Include="nmd_assembly.h" />
     <ClInclude Include="TinyVT.h" />
     <ClInclude Include="EPT.h" />
+    <ClInclude Include="util.h" />
   </ItemGroup>
   <ItemGroup>
     <MASM Include="Asm.asm" />

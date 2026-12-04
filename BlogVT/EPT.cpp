@@ -1,5 +1,6 @@
 #include"TinyVT.h"
 #include"EPT.h"
+#include"util.h"
 //一共要管理多大的内存
 #define TOTAL_MEM 32
 
@@ -31,17 +32,21 @@ EptCommonEntry* GetPteByPhyAddr(ULONG_PTR addr)
 #define EPT_R         (1ULL << 0)
 #define EPT_W         (1ULL << 1)
 #define EPT_X         (1ULL << 2)
+#define EPT_UC        (0ULL << 3)  // 0x00，UC
 #define EPT_WB        (6ULL << 3)
 #define EPT_LARGE     (1ULL << 7)
 
 #define EPT_RWX (EPT_R | EPT_W | EPT_X)
 BOOLEAN InitLargePages()
 {
+	PPHYSICAL_MEMORY_RANGE memRange = MmGetPhysicalMemoryRanges();
 	EptMem = (PCHAR)kmalloc((2 + 512) * PAGE_SIZE);
 	if (!EptMem) return FALSE;
 	ULONG_PTR* pml4 = (ULONG_PTR*)(EptMem + 512 * PAGE_SIZE);
 	ULONG_PTR* pdpt = (ULONG_PTR*)(EptMem + 513 * PAGE_SIZE);
 	pml4[0] = MmGetPhysicalAddress(pdpt).QuadPart | EPT_RWX;
+
+
 	//1 张 PML4T，1 张 PDPT，512 张 大页PDT
 	for (ULONG64 i = 0; i < 512; i++)
 	{
@@ -50,13 +55,31 @@ BOOLEAN InitLargePages()
 		for (size_t PD_index = 0; PD_index < 512; PD_index++)
 		{
 			ULONG64 PDE = ((i * 512) + PD_index) * 2 * 1024 * 1024;//2MB=2*1024*1024
-			PD[PD_index] =
-				PDE |
-				EPT_RWX |
-				EPT_WB |
-				EPT_LARGE;
+			BOOLEAN isRam = IsPhysicalRangeInRam(
+				memRange,
+				PDE,
+				2 * 1024 * 1024
+			);
+			if (isRam) {
+				PD[PD_index] =
+					PDE |
+					EPT_RWX |
+					EPT_WB |
+					EPT_LARGE;
+			}
+			else
+			{
+				PD[PD_index] =
+					PDE |
+					EPT_RWX |
+					EPT_UC |
+					EPT_LARGE;
+			}
+			
 		}
 	}
+
+	ExFreePool(memRange);
 	EptP.all = MmGetPhysicalAddress(pml4).QuadPart + 7;
 	//填0或6
 	ULONGLONG memory_type = __readmsr(MsrVmxEptVpidCap);
