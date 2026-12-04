@@ -56,8 +56,7 @@ BOOLEAN InitLargePages()
 		{
 			ULONG64 PDE = ((i * 512) + PD_index) * 2 * 1024 * 1024;//2MB=2*1024*1024
 			BOOLEAN isRam = IsPhysicalRangeInRam(
-				memRange,
-				PDE,
+				memRange,PDE,
 				2 * 1024 * 1024
 			);
 			if (isRam) {
@@ -85,6 +84,7 @@ BOOLEAN InitLargePages()
 	ULONGLONG memory_type = __readmsr(MsrVmxEptVpidCap);
 	//跟二进制的100000000做与运算，看看第8位是否为1,为1可以填0，否则填6
 	memory_type &= 0x100;
+	Log("EPT memory_type=%llx", memory_type);
 	EptP.fields.memory_type = memory_type ? 0 : 6;
 
 	//使用的页表的级数-1，这里是9 9 9 9 12 分页共4级

@@ -1,5 +1,5 @@
 #pragma once
-#include<ntddk.h>
+#include<ntifs.h>
 EXTERN_C BOOLEAN IsPhysicalRangeInRam(PPHYSICAL_MEMORY_RANGE memRanges,
 	ULONG64 PhysicalAddress,
 	SIZE_T Size

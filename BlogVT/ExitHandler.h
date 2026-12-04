@@ -23,6 +23,7 @@ extern "C" {
 	);
 	// 刷新 EPT 翻译缓存，修改任何 EPT 条目后必须调用
 	int AsmInvept(UINT32 type, InvEptDescriptor* descriptor);
+	void ExitExceptionOrNmi_Handle(ULONG_PTR Rip);
 #ifdef __cplusplus
 }
 #endif

@@ -1,3 +1,4 @@
+#pragma once
 #include"TinyVT.h"
 #include"HOOK.h"
 #include"CheckUtil.h"

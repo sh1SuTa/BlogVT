@@ -340,6 +340,13 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	
 	switch (ExitReason.fields.reason)
 	{
+	case ExitExceptionOrNmi:
+	{
+		Log("ExitExceptionOrNmi");
+		ExitExceptionOrNmi_Handle(Rip);
+		//KeBugCheckEx(0x7700, Rip, 0, 0, 0);
+		break;
+	}
 	case ExitTripleFault: {
 		Log("TripleFault %llx", Rip);
 		//VmmAdjustGuestRip();
@@ -484,28 +491,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 		if (ContinueVmx) VmmAdjustGuestRip();
 		break;
 	}
-	case ExitExceptionOrNmi:
-	{
-		Log("ExitExceptionOrNmi");
-		VmExitInterruptionInformationField exception = { 0 };
-		__vmx_vmread(VmExitInterruptionInformation, (SIZE_T*)&exception);
-
-		if (exception.fields.interruption_type == kHardwareException)
-		{
-			//VmmpInjectInterruption(exception.fields.interruption_type,)
-			exception.fields.valid = TRUE;
-			__vmx_vmwrite(VmEntryInterruptionInformation, exception.all);
-		}
-		else if (exception.fields.interruption_type == kSoftwareException)
-		{
-			__vmx_vmwrite(VmEntryInterruptionInformation, exception.all);
-			SIZE_T exit_inst_length = 0;
-			__vmx_vmread(VmExitInstructionLength, &exit_inst_length);
-			__vmx_vmwrite(VmEntryInstructionLength, exit_inst_length);
-		}
-		KeBugCheckEx(0x7700, Rip, 0, 0, 0);
-		break;
-	}
+	
 	case ExitMonitorTrapFlag:
 	{
 		Log("ExitMonitorTrapFlag");

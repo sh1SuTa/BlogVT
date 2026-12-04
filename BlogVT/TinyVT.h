@@ -1,5 +1,5 @@
 #pragma once
-#include"def.h"
+
 #include"Asm.h"
 
 #define VMM_STACK_SIZE 10*PAGE_SIZE
@@ -9,7 +9,11 @@ EXTERN_C PCHAR EptMem;
 EXTERN_C BOOLEAN UseEpt;
 EXTERN_C BOOLEAN InitEpt();
 EXTERN_C EptCommonEntry* GetPteByPhyAddr(ULONG_PTR addr);
+_IRQL_requires_max_(DISPATCH_LEVEL)
+void* __cdecl operator new(size_t size);
 
+_IRQL_requires_max_(DISPATCH_LEVEL)
+void __cdecl operator delete(void* p, SIZE_T size);
 class TinyVT
 {
 public:

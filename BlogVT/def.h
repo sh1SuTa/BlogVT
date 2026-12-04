@@ -43,11 +43,7 @@ IoCreateDriver(
 VOID NTAPI IoDeleteDriver(
 	_In_ PDRIVER_OBJECT DriverObject
 );//未导出
-_IRQL_requires_max_(DISPATCH_LEVEL)
-void* __cdecl operator new(size_t size);
 
-_IRQL_requires_max_(DISPATCH_LEVEL)
-void __cdecl operator delete(void* p, SIZE_T size);
 
 BOOLEAN CheckVTSupport();
 BOOLEAN CheckVTEnable();

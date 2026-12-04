@@ -1,5 +1,5 @@
 #pragma once
-#include<ntddk.h>
+#include<ntifs.h>
 struct INIT_SNAPSHOT
 {
     ULONG Cpu;

@@ -1,4 +1,5 @@
 ﻿#include"ExitHandler.h"
+#include"def.h"
 VCPU g_vcpu[16] = { 
     {0,0,0,0,0,0xFFFF0FF0},
     {0,0,0,0,0,0xFFFF0FF0}
@@ -130,4 +131,83 @@ void VmxInitGuestStateAfterExitInit(GpRegisters* guestRegs, ULONG currentCPU
 	__vmx_vmread(SecondaryProcessorBasedVmExecutionControls, &secondaryControls);
 	secondaryControls |= (1ULL << 7);
 	__vmx_vmwrite(SecondaryProcessorBasedVmExecutionControls, secondaryControls);
+}
+void ExitExceptionOrNmi_Handle(ULONG_PTR Rip) {
+	VmExitInterruptionInformationField exception = { 0 };
+	__vmx_vmread(VmExitInterruptionInformation, (SIZE_T*)&exception);
+	// Exit Reason 为 Exception or NMI 时，Valid 应当为 1
+	if (!exception.fields.valid)
+	{
+		DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Invalid VM_EXIT_INTERRUPTION_INFO");
+		KeBugCheckEx(0x7700A, Rip, 0, 0, 0);
+	}
+	// VM-exit 和 VM-entry 的 bit 12 定义不同
+	// 只保留 Vector、Interruption Type、Error Code Valid 和 Valid
+	ULONG32 entryInfo = (ULONG32)exception.all & 0x80000FFF;
+	switch (exception.fields.interruption_type)
+	{
+	case kNonMaskableInterrupt:
+	{
+		DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Reinject NMI");
+
+		__vmx_vmwrite(
+			VmEntryInterruptionInformation,
+			entryInfo
+		);
+
+		break;
+	}
+	case kHardwareException:
+	{
+		DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Reinject Hardware Exception");
+		// 如果异常携带错误码，需要一并注入
+		if (exception.fields.error_code_valid)
+		{
+			SIZE_T errorCode = 0;
+
+			__vmx_vmread(	VmExitInterruptionErrorCode,
+				&errorCode
+			);
+
+			__vmx_vmwrite(VmEntryExceptionErrorCode,
+				errorCode
+			);
+		}
+
+		__vmx_vmwrite(
+			VmEntryInterruptionInformation,
+			entryInfo
+		);
+		break;
+	}
+	case kPrivilegedSoftwareException: {
+		DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Reinject Privileged Software Exception");
+		break;
+	}
+	case kSoftwareException: {
+		Log("Reinject Software Exception");
+
+		SIZE_T exitInstructionLength = 0;
+
+		__vmx_vmread(
+			VmExitInstructionLength,
+			&exitInstructionLength
+
+		);
+		__vmx_vmwrite(
+			VmEntryInstructionLength,
+			exitInstructionLength
+		);
+		__vmx_vmwrite(
+			VmEntryInterruptionInformation,
+			entryInfo
+		);
+	}
+	default:
+	{
+		Log("Unknown Exception Type");
+		break;
+	}
+	}
+	
 }

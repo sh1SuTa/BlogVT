@@ -1,7 +1,7 @@
 #pragma once
 #ifndef _IA32_H
 #define _IA32_H
-#include <ntddk.h>
+#include<ntifs.h>
 
 enum MSR
 {
