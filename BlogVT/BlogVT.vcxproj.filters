@@ -84,9 +84,6 @@
     <ClInclude Include="MsrBitmap.h">
       <Filter>util</Filter>
     </ClInclude>
-    <ClInclude Include="ia32.h">
-      <Filter>context</Filter>
-    </ClInclude>
     <ClInclude Include="CPU.h">
       <Filter>context</Filter>
     </ClInclude>
@@ -104,6 +101,9 @@
     </ClInclude>
     <ClInclude Include="util.h">
       <Filter>util</Filter>
+    </ClInclude>
+    <ClInclude Include="ia32.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

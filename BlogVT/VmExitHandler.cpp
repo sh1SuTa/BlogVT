@@ -168,23 +168,7 @@ static VOID InvalidateEptTlb()
 	desc.ept_pointer.all = eptp;
 	AsmInvept(kSingleContextInvalidation, &desc);
 }
-VOID EptViolationHandle()
-{
-	//获取触发EptViolation的地址
-	ULONG_PTR ExitPhyAddr = 0;
-	__vmx_vmread(VmExitGuestPhysicalAddress, &ExitPhyAddr);
-
-	//通过触发EptViolation的地址，查找是不是跟我们HOOK有关
-	PEptHookInfo hookInfo = GetHookInfoByPA(ExitPhyAddr);
-
-	if (hookInfo)
-	{
-#if EPT_USE_LARGE_PAGE
-		EptCommonEntry* pte = GetPDEByGpa_ForLargePage(ExitPhyAddr);
-#else
-		EptCommonEntry* pte = GetPTEByGpa(ExitPhyAddr);
-#endif
-		/*
+/*
 			┌──────────────────────┐
 			│      FakePage							  │
 			│     R = 0 W = 0 X = 1					  │
@@ -212,6 +196,19 @@ VOID EptViolationHandle()
 			│     R = 0 W = 0 X = 1					  │
 			└──────────────────────┘
 			*/
+VOID EptViolationHandle()
+{
+	//获取触发EptViolation的地址
+	ULONG_PTR ExitPhyAddr = 0;
+	__vmx_vmread(VmExitGuestPhysicalAddress, &ExitPhyAddr);
+
+	//通过触发EptViolation的地址，查找是不是跟我们HOOK有关
+	PEptHookInfo hookInfo = GetHookInfoByPA(ExitPhyAddr);
+
+	if (hookInfo)
+	{
+
+		EptCommonEntry* pte = GetPteByPhyAddr(ExitPhyAddr);
 		//如果触发EptViolation时，当前页是能执行，而这里只有两种情况，要么能执行不能读写，要么能读写不能执行
 		//能执行说明它是读或写只能执行的页面而触发了EptViolation，让它读写原函数页
 		if (pte->fields.execute_access) {
@@ -227,6 +224,8 @@ VOID EptViolationHandle()
 			pte->fields.write_access = 0;
 			pte->fields.physial_address = hookInfo->FakePagePhyAddr >> 12;
 		}
+		
+		
 		InvalidateEptTlb();
 	}
 	else {
@@ -270,7 +269,10 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	case CallEptHook:
 		//HOOK的时候，把原函数所在页改成复制出来的页面，并且只能执行
 		hookInfo = (PEptHookInfo)param;
-		pte = GetPDEByGpa_ForLargePage(hookInfo->RealPagePhyAddr);
+
+		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
+
+
 		if (pte) {
 			pte->fields.physial_address = hookInfo->FakePagePhyAddr >> 12;
 			pte->fields.execute_access = 1;
@@ -281,7 +283,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	case CallEptUnHook:
 		//HOOK的时候，把原函数所在页改回去，并且赋予全部权限
 		hookInfo = (PEptHookInfo)param;
-		pte = GetPDEByGpa_ForLargePage(hookInfo->RealPagePhyAddr);
+		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
 		if (pte) {
 			pte->fields.physial_address = hookInfo->RealPagePhyAddr >> 12;
 			pte->fields.execute_access = 1;
