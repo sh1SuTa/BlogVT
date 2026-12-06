@@ -192,11 +192,10 @@ BOOLEAN IsGvaRangeInSamePhysicalPage(PVOID StartGva,SIZE_T Length
 
 	return TRUE;
 }
-// 4KB PT 物理地址
-#define EPT_PT_ADDR_MASK            0x000FFFFFFFFFF000ULL
+
 // 大页转成 4KB PTE 时需要保留的叶子标志
 #define EPT_LEAF_FLAGS_MASK         0x800000000000077FULL
-PVOID EptHOOK_2(ULONG_PTR FunAddr, PVOID FakeFun) {
+PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	 //已经HOOK过了就不要再HOOK了
 	if (GetHookInfoByFunAddr(FunAddr)) {
 		Log("函数已经HOOK过了！");
@@ -257,8 +256,7 @@ PVOID EptHOOK_2(ULONG_PTR FunAddr, PVOID FakeFun) {
 	ULONG64 parentFlags =
 		pPDE->All & (0x7ULL | (1ULL << 8) | (1ULL << 10));
 
-	ULONG64 newPde =
-		(PTPhyAddr & EPT_PT_ADDR_MASK) | parentFlags;
+	ULONG64 newPde =PTPhyAddr  | parentFlags;
 
 	// 8. 原子替换 PDE
 	InterlockedExchange64(
@@ -299,7 +297,7 @@ PVOID EptHOOK_2(ULONG_PTR FunAddr, PVOID FakeFun) {
 	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
 	return OriginalFunHeadCode;
 }
-PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun)
+PVOID EptHOOK_Only4K(ULONG_PTR FunAddr, PVOID FakeFun)
 {
 
 	PVOID OriginalFunHeadCode = 0;

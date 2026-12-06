@@ -41,7 +41,7 @@ typedef union _EPT_PDE_2MB
         ULONG64 UserExecute : 1;      // 10 User Execute（MBEC 启用时）
         ULONG64 Ignored1 : 1;         // 11
 
-        ULONG64 PTPhysical : 40; // 21~51 PT 物理页基址
+        ULONG64 PTPhysical : 40; // 12~51 PT 物理页基址
 
         ULONG64 Reserved2 : 11;       // 52~62
         ULONG64 SuppressVE : 1;       // 63

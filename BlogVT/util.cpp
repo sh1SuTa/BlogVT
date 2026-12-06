@@ -48,7 +48,7 @@ void __cdecl operator delete(void* p, SIZE_T size) {
 		ExFreePoolWithTag(p, 'vt');
 	}
 }
-
+//地址的低12位（bit 0~11）必然为0，非分页
 PVOID kmalloc(ULONG_PTR size)
 {
 	PHYSICAL_ADDRESS MaxAddr = { 0 };
