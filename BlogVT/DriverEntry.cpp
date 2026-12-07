@@ -142,7 +142,6 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	KeStackAttachProcess(systemProcess, &apcState);
 	g_SystemHostCr3 = __readcr3();
 	g_SystemHostCr4 = __readcr4();
-
 	KeUnstackDetachProcess(&apcState);
 
 	ObDereferenceObject(systemProcess);

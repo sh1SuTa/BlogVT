@@ -35,7 +35,7 @@ UINT64 GetSsdtFunAddr(ULONG dwIndex);
 PEptHookInfo GetHookInfoByPA(ULONG_PTR physAddr);
 //通过函数虚拟地址得到HOOK信息
 PEptHookInfo GetHookInfoByFunAddr(ULONG_PTR vaAddr);
-
+//只建议HOOK具有更长的生命周期内核态地址
 PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeAddr);
 VOID EptUnHOOK(ULONG_PTR FunAddr);
 VOID DestroyEptHook();
