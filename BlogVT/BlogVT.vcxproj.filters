@@ -64,6 +64,12 @@
     <ClCompile Include="VmExitHandler.cpp">
       <Filter>VMExit</Filter>
     </ClCompile>
+    <ClCompile Include="Memory.c">
+      <Filter>util</Filter>
+    </ClCompile>
+    <ClCompile Include="KernelInlineHook.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="def.h">
@@ -103,6 +109,12 @@
       <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="ia32.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory.h">
+      <Filter>util</Filter>
+    </ClInclude>
+    <ClInclude Include="KernelInlineHook.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

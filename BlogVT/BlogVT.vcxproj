@@ -149,6 +149,8 @@
     <ClCompile Include="EptHook.cpp" />
     <ClCompile Include="ExitHandler.c" />
     <ClCompile Include="InitVMCS.cpp" />
+    <ClCompile Include="KernelInlineHook.c" />
+    <ClCompile Include="Memory.c" />
     <ClCompile Include="MsrBitmap.c" />
     <ClCompile Include="test.cpp" />
     <ClCompile Include="TinyVT.cpp" />
@@ -164,6 +166,8 @@
     <ClInclude Include="ExitHandler.h" />
     <ClInclude Include="HOOK.h" />
     <ClInclude Include="ia32.h" />
+    <ClInclude Include="KernelInlineHook.h" />
+    <ClInclude Include="Memory.h" />
     <ClInclude Include="MsrBitmap.h" />
     <ClInclude Include="nmd_assembly.h" />
     <ClInclude Include="TinyVT.h" />

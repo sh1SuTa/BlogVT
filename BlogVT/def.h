@@ -3,7 +3,8 @@
 #include<intrin.h>
 #include"ia32.h"
 
-#define Log(format, ...) DbgPrintEx(DPFLTR_IHVDRIVER_ID,DPFLTR_ERROR_LEVEL,"[MyVT]: " format "\n",##__VA_ARGS__)
+#define Log(format, ...) DbgPrintEx(DPFLTR_IHVDRIVER_ID,DPFLTR_ERROR_LEVEL,"[+]  " format "\n",##__VA_ARGS__)
+#define LogErr(format, ...) DbgPrintEx(DPFLTR_IHVDRIVER_ID,DPFLTR_ERROR_LEVEL,"[-]  " format "\n",##__VA_ARGS__)
 
 EXTERN_C
 NTKERNELAPI
@@ -43,8 +44,9 @@ IoCreateDriver(
 VOID NTAPI IoDeleteDriver(
 	_In_ PDRIVER_OBJECT DriverObject
 );//未导出
-
-
+NTKERNELAPI PVOID NTAPI RtlFindExportedRoutineByName(_In_ PVOID ImageBase, _In_ PCCH RoutineName);//未导出
+NTSTATUS ZwQuerySystemInformation(ULONG InfoClass, PVOID Buffer, ULONG length, PULONG ReturnLength);//未导出
+NTKERNELAPI PPEB  PsGetProcessPeb(IN PEPROCESS process);//未导出
 BOOLEAN CheckVTSupport();
 BOOLEAN CheckVTEnable();
 PVOID kmalloc(ULONG_PTR size);

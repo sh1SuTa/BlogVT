@@ -5,6 +5,7 @@
 #include"DebugInfo.h"
 #include"CPU.h"
 #include"EPT.h"
+#include"KernelInlineHook.h"
 #include<Ndis.h>
 
 TinyVT* AllVT[16] = {0};
@@ -146,8 +147,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 
 	ObDereferenceObject(systemProcess);
 
-	Log(
-		"System Host CR3=%llX CR4=%llX",
+	Log(	"System Host CR3=%llX CR4=%llX",
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
@@ -169,13 +169,8 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	//等一下所有核心加载完VT
 	NdisStallExecution(50);
 	//HookTest();
-	
+	call_kernel_function(hook_handler);
 	Log("驱动加载");
 	return STATUS_SUCCESS;
 }
 
-EXTERN_C NTSTATUS CreateDriver() {
-	UNICODE_STRING DriverName;
-	RtlInitUnicodeString(&DriverName, L"\\Driver\\MyVtDriver");
-	return IoCreateDriver(&DriverName, &DriverEntry);
-}
