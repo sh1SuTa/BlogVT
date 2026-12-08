@@ -138,7 +138,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		return status;
 	}
 	KAPC_STATE apcState = {};
-
+	//避免调用__readcr3()时，导致获取的CR3为kdmappper进程空间的CR3，而不是System进程的CR3
 	KeStackAttachProcess(systemProcess, &apcState);
 	g_SystemHostCr3 = __readcr3();
 	g_SystemHostCr4 = __readcr4();
