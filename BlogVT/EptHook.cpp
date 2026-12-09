@@ -303,7 +303,7 @@ BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun) {
 		Log("函数已经HOOK过了！");
 		return NULL;
 	}
-	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";//mov rax, FakeFun; push rax; ret
+	UCHAR JmpFakeAddr[] = {0x48,0xB8,00,00,00,00,00,00,00,00,0x50,0xC3};//mov rax, FakeFun; push rax; ret
 	memcpy(JmpFakeAddr + 2, &FakeFun, 8);
 	//获取函数所在的页的GUEST物理地址
 	ULONG64 FunInPTEPagePa = MmGetPhysicalAddress((PVOID)(FunAddr & 0xFFFFFFFFFFFFF000)).QuadPart;
