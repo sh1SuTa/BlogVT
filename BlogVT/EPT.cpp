@@ -11,7 +11,7 @@ PCHAR EptMem = 0;
 //有时候EPT并不是必须的，这里是是否启用EPT
 BOOLEAN UseEpt = TRUE;
 
-//通过物理地址获取对应的PTE
+//通过物理地址获取对应的PTE，仅适用于9 9 9 9 12 分页
 EptCommonEntry* GetPteByPhyAddr(ULONG_PTR addr)
 {
 	//根据9 9 9 9 12 分页获取各个表的下标
@@ -60,8 +60,7 @@ BOOLEAN InitLargePages()
 				2 * 1024 * 1024
 			);
 			if (isRam) {
-				PD[PD_index] =
-					PDE |
+				PD[PD_index] =	PDE |
 					EPT_RWX |
 					EPT_WB |
 					EPT_LARGE;

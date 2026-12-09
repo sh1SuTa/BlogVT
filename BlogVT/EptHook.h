@@ -11,6 +11,7 @@ typedef struct _EptHookInfo
 
 	ULONG_PTR OriginalFunAddr;
 	ULONG_PTR OriginalFunHeadCode;
+	ULONG_PTR PT_Virtual;
 
 	LIST_ENTRY list;
 } EptHookInfo, * PEptHookInfo;
@@ -37,5 +38,6 @@ PEptHookInfo GetHookInfoByPA(ULONG_PTR physAddr);
 PEptHookInfo GetHookInfoByFunAddr(ULONG_PTR vaAddr);
 //只建议HOOK具有更长的生命周期内核态地址
 PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeAddr);
+BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun);
 VOID EptUnHOOK(ULONG_PTR FunAddr);
 VOID DestroyEptHook();

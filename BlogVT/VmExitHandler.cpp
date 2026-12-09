@@ -1,4 +1,4 @@
-#include"HOOK.h"
+#include"EptHOOK.h"
 #include"CPU.h"
 #include"MsrBitmap.h"
 #include"ExitHandler.h"
@@ -266,11 +266,12 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 		ContinueVmx = FALSE;
 		VmxPrepareOff(pGuestRegisters);
 		break;
-	case CallEptHook:
+	case CallEptHook: {
 		//HOOK的时候，把原函数所在页改成复制出来的页面，并且只能执行
 		hookInfo = (PEptHookInfo)param;
 
-		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
+		ULONG_PTR index = (hookInfo->RealPagePhyAddr >> 12) & 0x1FF;
+		pte = (EptCommonEntry*)hookInfo->PT_Virtual + index;
 
 
 		if (pte) {
@@ -280,6 +281,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 			pte->fields.write_access = 0;
 		}
 		break;
+	}
 	case CallEptUnHook:
 		//HOOK的时候，把原函数所在页改回去，并且赋予全部权限
 		hookInfo = (PEptHookInfo)param;

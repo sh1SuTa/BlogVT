@@ -1,5 +1,6 @@
-#include"HOOK.h"
-
+#include"EptHOOK.h"
+#include"Memory.h"
+#include"KernelInlineHook.h"
 typedef NTSTATUS(*pNtOpenProcess)(
 	PHANDLE            ProcessHandle,
 	ACCESS_MASK        DesiredAccess,
@@ -30,5 +31,12 @@ NTSTATUS MyNtOpenProcess(
 //EptHOOK(原函数地址, 代理函数地址)
 EXTERN_C VOID HookTest()
 {
-	OriginalNtOpenProcess = (pNtOpenProcess)EptHOOK(GetSsdtFunAddr(38), MyNtOpenProcess);
+	//OriginalNtOpenProcess = (pNtOpenProcess)EptHOOK(GetSsdtFunAddr(38), MyNtOpenProcess);
+	PVOID function = get_system_module_export("\\SystemRoot\\System32\\drivers\\dxgkrnl.sys", "NtDxgkGetTrackedWorkloadStatistics");
+	if (!function)
+	{
+		LogErr("获取函数NtDxgkGetTrackedWorkloadStatistics失败\n");
+		return ;
+	}
+	EptHOOK_NoJumpOriginal((ULONG_PTR)function, hook_handler);
 }

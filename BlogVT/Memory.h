@@ -85,7 +85,7 @@ typedef struct _LDR_DATA_TABLE_ENTRY {
     ULONG CheckSum;
     ULONG TimeDateStamp;
 }LDR_DATA_TABLE_ENTRY, * PLDR_DATA_TABLE_ENTRY;
-PVOID get_system_module_export(const char* module_name, LPCSTR routine_name);
+EXTERN_C PVOID get_system_module_export(const char* module_name, LPCSTR routine_name);
 BOOLEAN write_to_read_only_memory(void* 目标位置, void* 写入的数据, ULONG 写入大小);
 ULONG64 get_module_base_x64(PEPROCESS proc, UNICODE_STRING module_name);
 BOOLEAN write_kernel_memory(HANDLE pid, uintptr_t address, void* buffer, SIZE_T size);

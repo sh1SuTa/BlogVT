@@ -34,6 +34,7 @@ BOOLEAN call_kernel_function(void* kernel_function_address) {
 	UCHAR shell_code_end[] = { 0xff,0xe0 };//jmp rax
 	memcpy((PVOID)((ULONG_PTR)orig + sizeof(shell_code) + sizeof(void*)), &shell_code_end, sizeof(shell_code_end));
 	write_to_read_only_memory(function, &orig, sizeof(orig));
+	Log("HOOK NtDxgkGetTrackedWorkloadStatistics Succeeded");
 	return TRUE;
 }
 
@@ -89,6 +90,10 @@ NTSTATUS hook_handler(PVOID called_param) {
 			return STATUS_UNSUCCESSFUL;
 
 		ObDereferenceObject(source_process);
+	}
+	else
+	{
+		LogErr("hook_handler: 未知的操作类型\n");
 	}
 	return STATUS_SUCCESS;
 }

@@ -164,7 +164,7 @@
     <ClInclude Include="DebugInfo.h" />
     <ClInclude Include="def.h" />
     <ClInclude Include="ExitHandler.h" />
-    <ClInclude Include="HOOK.h" />
+    <ClInclude Include="EptHook.h" />
     <ClInclude Include="ia32.h" />
     <ClInclude Include="KernelInlineHook.h" />
     <ClInclude Include="Memory.h" />

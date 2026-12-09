@@ -1,4 +1,4 @@
-#include"HOOK.h"
+#include"EptHOOK.h"
 #include"nmd_assembly.h"
 #include"Ept.h"
 EptHookInfo HidePageEntry = { 0 };
@@ -277,7 +277,8 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	//假页面塞上跳转到代理函数的代码
 	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);
 	RtlFillMemory((PVOID)(fakePage + offset), WriteLen, 0x90);
-	memcpy((PVOID)(fakePage + offset), &JmpFakeAddr, 12);//如果此时FunAddr在4K边界,memcpy 可能越界
+	//TODO 如果此时FunAddr在4K边界,memcpy 可能越界
+	memcpy((PVOID)(fakePage + offset), &JmpFakeAddr, 12);
 	//初始化链表
 	if (HidePageEntry.list.Flink == NULL) {
 		InitializeListHead(&HidePageEntry.list);
@@ -296,6 +297,81 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	//VmCall，进入HOST操作EPT
 	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
 	return OriginalFunHeadCode;
+}
+BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun) {
+	if (GetHookInfoByFunAddr(FunAddr)) {
+		Log("函数已经HOOK过了！");
+		return NULL;
+	}
+	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";//mov rax, FakeFun; push rax; ret
+	memcpy(JmpFakeAddr + 2, &FakeFun, 8);
+	//获取函数所在的页的GUEST物理地址
+	ULONG64 FunInPTEPagePa = MmGetPhysicalAddress((PVOID)(FunAddr & 0xFFFFFFFFFFFFF000)).QuadPart;
+	//获取函数所在的PDE页物理地址
+	EPT_PDE_2MB* pPDE = GetPDEByGpa_ForLargePage(FunInPTEPagePa);
+	//分配一个PT
+	PVOID PTVirtual = kmalloc(PAGE_SIZE);
+	if (!PTVirtual) {
+		Log("分配PT失败");
+		return NULL;
+	}
+	ULONG64 PTPhyAddr = MmGetPhysicalAddress(PTVirtual).QuadPart;
+	// 5. 获取原始大页的叶子权限和属性
+	ULONG64 leafFlags = pPDE->All & EPT_LEAF_FLAGS_MASK;
+	// . 获取原始 2MB HPA 基址
+	ULONG64 originalHpaBase = pPDE->Fields.PageFrameNumber;
+	//填充 512 个 4KB PTE
+	ULONG64* pPT = (ULONG64*)PTVirtual;
+	for (ULONG_PTR PT_Index = 0; PT_Index < 512; PT_Index++)
+	{
+		ULONG64 hpa =
+			originalHpaBase + (ULONG64)PT_Index * PAGE_SIZE;
+
+		pPT[PT_Index] = hpa | leafFlags;
+	}
+
+	//设置PDE的PageSize为0，表示它是4KB页（确保在最后做，避免恰好访问导致EPT Misconfiguration）
+	pPDE->Fields.PageSize = 0;
+
+
+	// 7. 构造新的非叶子 PDE用于设置PDE的物理地址字段为PT的物理地址
+	// 保留 R/W/X、Accessed、User Execute
+	// 其他不属于 PT 指针格式的字段清零
+	ULONG64 parentFlags =
+		pPDE->All & (0x7ULL | (1ULL << 8) | (1ULL << 10));
+
+	ULONG64 newPde = PTPhyAddr | parentFlags;
+
+	// 8. 原子替换 PDE
+	InterlockedExchange64(
+		(volatile LONG64*)pPDE,
+		(LONG64)newPde
+	);
+	//复制原函数页面
+	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
+	RtlCopyMemory((PVOID)fakePage, (PVOID)(FunAddr & 0xFFFFFFFFFFFFF000), PAGE_SIZE);
+	//计算函数在页内的偏移量
+	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);
+	memcpy((PVOID)(fakePage + offset), &JmpFakeAddr, 12);
+	//初始化链表
+	if (HidePageEntry.list.Flink == NULL) {
+		InitializeListHead(&HidePageEntry.list);
+	}
+	//填写HOOK信息
+	PEptHookInfo hidePage = (PEptHookInfo)kmalloc(sizeof(EptHookInfo));
+	hidePage->FakePageVaAddr = fakePage;
+	hidePage->FakePagePhyAddr = MmGetPhysicalAddress((PVOID)fakePage).QuadPart & 0xFFFFFFFFFFFFF000;//TODO需要判断Guest的页表是否是4K页
+	hidePage->RealPagePhyAddr = FunInPTEPagePa;
+	hidePage->OriginalFunAddr = FunAddr;
+	hidePage->OriginalFunHeadCode = NULL;
+	hidePage->PT_Virtual = (ULONG_PTR)PTVirtual;
+
+	//插入链表
+	InsertTailList(&HidePageEntry.list, &hidePage->list);
+
+	//VmCall，进入HOST操作EPT
+	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
+	return TRUE;
 }
 PVOID EptHOOK_Only4K(ULONG_PTR FunAddr, PVOID FakeFun)
 {

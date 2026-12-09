@@ -81,7 +81,7 @@
     <ClInclude Include="Asm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="HOOK.h">
+    <ClInclude Include="EptHook.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="nmd_assembly.h">

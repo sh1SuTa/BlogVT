@@ -1,6 +1,6 @@
 #pragma once
 #include"TinyVT.h"
-#include"HOOK.h"
+#include"EptHOOK.h"
 #include"CheckUtil.h"
 #include"DebugInfo.h"
 #include"CPU.h"
@@ -151,25 +151,17 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
-#if EPT_USE_LARGE_PAGE
 	if (!InitLargePages()) {
 		UseEpt = FALSE;
 		Log("Ept初始化失败!");
 		return STATUS_SUCCESS;
 	}
-#else
-	if (!InitEpt()) {
-		UseEpt = FALSE;
-		Log("Ept初始化失败!");
-		return STATUS_SUCCESS;
-	}
-#endif
 	KeGenericCallDpc(LoadVT, NULL);
 
 	//等一下所有核心加载完VT
 	NdisStallExecution(50);
-	//HookTest();
-	call_kernel_function(hook_handler);
+	HookTest();
+	//call_kernel_function(hook_handler);
 	Log("驱动加载");
 	return STATUS_SUCCESS;
 }
