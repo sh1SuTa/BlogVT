@@ -15,7 +15,7 @@ PVOID get_system_module_base(LPCSTR module_name)
 	status = ZwQuerySystemInformation(SystemModuleInfomation, modules, bytes, &bytes);
 	if (!NT_SUCCESS(status))
 	{
-		DbgPrint("[-] ZwQuerySystemInformation返回的status不为Success \n");
+		LogErr(" ZwQuerySystemInformation返回的status不为Success \n");
 		ExFreePoolWithTag(modules, 0x4E554C4C);
 		return NULL;
 	}
@@ -30,7 +30,7 @@ PVOID get_system_module_base(LPCSTR module_name)
 		//strstr检查第一个字符串是否包含第二个字符串的子串
 		//strcmp 返回 0表示 相等
 		if (strcmp((char*)module[i].FullPathName, module_name) == 0) {
-			DbgPrint("[+] 模块名：%s\n", module[i].FullPathName);
+			Log(" 模块名：%s\n", module[i].FullPathName);
 			module_base = module[i].ImageBase;
 			module_size = (PVOID)module[i].ImageSize;
 			break;
@@ -42,7 +42,7 @@ PVOID get_system_module_base(LPCSTR module_name)
 		ExFreePoolWithTag(modules, 0x4E554C4C);
 	}if (module_base <= NULL)
 	{
-		DbgPrint("[-] 模块module_base<=NULL \n");
+		LogErr(" 模块module_base<=NULL \n");
 		return NULL;
 	}
 	return module_base;

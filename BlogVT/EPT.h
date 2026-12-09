@@ -14,7 +14,7 @@ typedef union _EPT_PDE_2MB
 
         ULONG64 MemoryType : 3;       // 3~5
         ULONG64 IgnorePAT : 1;        // 6
-        ULONG64 PageSize : 1;         // 7 当前 PDE 直接映射 2MB 页面
+        ULONG64 PageSize : 1;         // 7 置1表示当前 PDE 直接映射 2MB 页面
 
         ULONG64 Accessed : 1;         // 8
         ULONG64 Dirty : 1;            // 9
@@ -26,7 +26,7 @@ typedef union _EPT_PDE_2MB
 
         ULONG64 Reserved2 : 11;       // 52~62
         ULONG64 SuppressVE : 1;       // 63
-    } Fields;
+    } Fields_2M;
     struct
     {
         ULONG64 Read : 1;             // 0
@@ -48,6 +48,6 @@ typedef union _EPT_PDE_2MB
     } PDE;
 
 
-} EPT_PDE_2MB, * PEPT_PDE_2MB;
+} EPT_PDE, * PEPT_PDE;
 EXTERN_C BOOLEAN InitLargePages();
-EPT_PDE_2MB* GetPDEByGpa_ForLargePage(ULONG_PTR addr);
+EPT_PDE* GetPDEByGpa_ForLargePage(ULONG_PTR addr);

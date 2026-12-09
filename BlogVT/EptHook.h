@@ -4,12 +4,12 @@
 //用于保存HOOK信息的双向链表
 typedef struct _EptHookInfo
 {
-	ULONG_PTR RealPagePhyAddr;
+	ULONG_PTR RealPagePhyAddr;//原函数所在页的GUEST物理地址
 
 	ULONG_PTR FakePagePhyAddr;
 	ULONG_PTR FakePageVaAddr;
 
-	ULONG_PTR OriginalFunAddr;
+	ULONG_PTR OriginalFunAddr;//原函数的虚拟地址
 	ULONG_PTR OriginalFunHeadCode;
 	ULONG_PTR PT_Virtual;
 

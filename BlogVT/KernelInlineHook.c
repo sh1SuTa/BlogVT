@@ -39,6 +39,7 @@ BOOLEAN call_kernel_function(void* kernel_function_address) {
 }
 
 NTSTATUS hook_handler(PVOID called_param) {
+	Log("hook_handler called");
 	NULL_MEMORY* instructions = (NULL_MEMORY*)called_param;
 	//TODO 建议使用PsGetCurrentProcess()判断用户态虚拟地址能不能安全访问，以及IRQL
 	if (instructions->req_base == TRUE)
@@ -90,10 +91,6 @@ NTSTATUS hook_handler(PVOID called_param) {
 			return STATUS_UNSUCCESSFUL;
 
 		ObDereferenceObject(source_process);
-	}
-	else
-	{
-		LogErr("hook_handler: 未知的操作类型\n");
 	}
 	return STATUS_SUCCESS;
 }

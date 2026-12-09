@@ -375,6 +375,20 @@ typedef union _EptCommonEntry {
 		ULONG64 physial_address : 36;  //!< [12:47]
 		ULONG64 reserved2 : 16;        //!< [48:63]
 	} fields;
+	struct {
+		ULONG64 Read : 1;       //0
+		ULONG64 Write : 1;      //1
+		ULONG64 Execute : 1;    //2
+		ULONG64 MemoryType : 3; //3~5
+		ULONG64 IgnorePat : 1;  //6
+		ULONG64 Reserved1 : 1;  //7
+		ULONG64 Accessed : 1;   //8
+		ULONG64 Dirty : 1;      //9
+		ULONG64 Reserved2 : 2;  //10~11
+		ULONG64 PageFrameNumber : 40;   //12~51
+		ULONG64 Reserved3 : 11;         // 52~62
+		ULONG64 SuppressVE : 1;         //Execute Disable£¬½ûÖ¹Ö´ÐÐ
+	} EPT_PTE;
 }EptCommonEntry;
 static_assert(sizeof(EptCommonEntry) == 8, "Size check");
 

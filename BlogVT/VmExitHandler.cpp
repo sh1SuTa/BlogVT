@@ -166,7 +166,9 @@ static VOID InvalidateEptTlb()
 	__vmx_vmread(EptPointer, &eptp);
 	InvEptDescriptor desc = {};
 	desc.ept_pointer.all = eptp;
-	AsmInvept(kSingleContextInvalidation, &desc);
+	// EPTP 被所有逻辑核共享，改 PTE 后必须刷掉所有核的缓存，
+	// 否则其它核沿用旧翻译，hook 状态在多核间不一致。
+	AsmInvept(kAllContextInvalidation, &desc);
 }
 /*
 			┌──────────────────────┐
@@ -207,11 +209,17 @@ VOID EptViolationHandle()
 
 	if (hookInfo)
 	{
+		//如果触发EptViolation时，只有两种情况，当前页要么能执行不能读写，要么能读写不能执行
 
-		EptCommonEntry* pte = GetPteByPhyAddr(ExitPhyAddr);
-		//如果触发EptViolation时，当前页是能执行，而这里只有两种情况，要么能执行不能读写，要么能读写不能执行
-		//能执行说明它是读或写只能执行的页面而触发了EptViolation，让它读写原函数页
+		//计算当前GUEST物理地址在PTE页的索引
+		ULONG_PTR PT_Index = (ExitPhyAddr >> 12) & 0x1FF;
+		//获取当前页的PTE
+		ULONG_PTR pte_addr = hookInfo->PT_Virtual + PT_Index * 8;
+		EptCommonEntry* pte = (EptCommonEntry*)pte_addr;
+
+
 		if (pte->fields.execute_access) {
+			//能执行说明它是读或写只能执行的页面而触发了EptViolation，让它读写原函数页
 			pte->fields.execute_access = 0;
 			pte->fields.read_access = 1;
 			pte->fields.write_access = 1;
@@ -279,6 +287,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 			pte->fields.execute_access = 1;
 			pte->fields.read_access = 0;
 			pte->fields.write_access = 0;
+			InvalidateEptTlb();
 		}
 		break;
 	}
