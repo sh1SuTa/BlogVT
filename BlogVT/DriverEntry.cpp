@@ -11,8 +11,7 @@
 TinyVT* AllVT[16] = {0};
 void* __cdecl operator new(size_t, void* p) noexcept { return p; }
 void __cdecl operator delete(void*, void*) noexcept {}
-EXTERN_C VOID LoadVT(
-	_In_ struct _KDPC* Dpc,
+EXTERN_C VOID LoadVT(_In_ struct _KDPC* Dpc,
 	_In_opt_ PVOID DeferredContext,
 	_In_opt_ PVOID SystemArgument1,
 	_In_opt_ PVOID SystemArgument2
@@ -121,6 +120,19 @@ EXTERN_C VOID HookTest();
 #define IA32_APIC_BASE_MSR 0x1B
 ULONG64 g_SystemHostCr3 = 0;
 ULONG64 g_SystemHostCr4 = 0;
+EXTERN_C VOID shootdownEPT(_In_ struct _KDPC* Dpc,_In_opt_ PVOID DeferredContext,
+	_In_opt_ PVOID SystemArgument1,_In_opt_ PVOID SystemArgument2
+) {
+	AsmVmxCall(Call_INVEPT, 0);
+	UNREFERENCED_PARAMETER(Dpc);
+	UNREFERENCED_PARAMETER(DeferredContext);
+	if (SystemArgument1 == NULL || SystemArgument2 == NULL) {
+		LogErr("SystemArgument参数为空");
+		return;
+	}
+	KeSignalCallDpcSynchronize(SystemArgument2);
+	KeSignalCallDpcDone(SystemArgument1);
+}
 NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  path)
 {
 
@@ -163,6 +175,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	HookTest();
 	//call_kernel_function(hook_handler);
 	Log("驱动加载");
+	KeGenericCallDpc(shootdownEPT, NULL);
 	return STATUS_SUCCESS;
 }
 

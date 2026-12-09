@@ -166,10 +166,11 @@ static VOID InvalidateEptTlb()
 	__vmx_vmread(EptPointer, &eptp);
 	InvEptDescriptor desc = {};
 	desc.ept_pointer.all = eptp;
-	// EPTP 被所有逻辑核共享，改 PTE 后必须刷掉所有核的缓存，
-	// 否则其它核沿用旧翻译，hook 状态在多核间不一致。
+	// 当前核上所有 EPTP 上下文 的缓存，而不是所有 CPU 核，TODO 需要刷新所有 CPU 核的 EPT TLB
 	AsmInvept(kAllContextInvalidation, &desc);
 }
+
+static volatile LONG g_EptViolCount = 0;
 /*
 			┌──────────────────────┐
 			│      FakePage							  │
@@ -206,7 +207,11 @@ VOID EptViolationHandle()
 
 	//通过触发EptViolation的地址，查找是不是跟我们HOOK有关
 	PEptHookInfo hookInfo = GetHookInfoByPA(ExitPhyAddr);
-
+	// [诊断] 确认 violation 是否触发、地址是否命中 hook
+	LONG c = InterlockedIncrement(&g_EptViolCount);
+	if (c <= 20) {
+		Log("[EptViol] #%d GPA=%llX hookInfo=%p", c, ExitPhyAddr, hookInfo);
+	}
 	if (hookInfo)
 	{
 		//如果触发EptViolation时，只有两种情况，当前页要么能执行不能读写，要么能读写不能执行
@@ -302,6 +307,12 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 			pte->fields.write_access = 1;
 		}
 		break;
+	case Call_INVEPT: {
+		Log("Call_INVEPT");
+		InvalidateEptTlb();
+
+		break;
+	}
 	default:
 		Log("未知的VmCall");
 		KeBugCheckEx(0x7A75, 0, 0, 0, 0);

@@ -5,7 +5,7 @@ enum VmCall
 {
 	CallExitVT,
 	CallEptHook,
-	CallEptUnHook,
+	CallEptUnHook,Call_INVEPT
 };
 
 EXTERN_C
