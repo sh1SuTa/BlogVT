@@ -166,7 +166,7 @@ static VOID InvalidateEptTlb()
 	__vmx_vmread(EptPointer, &eptp);
 	InvEptDescriptor desc = {};
 	desc.ept_pointer.all = eptp;
-	// 当前核上所有 EPTP 上下文 的缓存，而不是所有 CPU 核，TODO 需要刷新所有 CPU 核的 EPT TLB
+	// 当前核上所有 EPTP 上下文 的缓存，而不是所有 CPU 核
 	AsmInvept(kAllContextInvalidation, &desc);
 }
 
@@ -294,17 +294,26 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 			pte->fields.write_access = 0;
 			InvalidateEptTlb();
 		}
+		Log("CallEptHook: RealPagePhyAddr=%llX FakePagePhyAddr=%llX PT_Virtual=%llX", hookInfo->RealPagePhyAddr, hookInfo->FakePagePhyAddr, hookInfo->PT_Virtual);
 		break;
 	}
 	case CallEptUnHook:
 		//HOOK的时候，把原函数所在页改回去，并且赋予全部权限
 		hookInfo = (PEptHookInfo)param;
-		pte = GetPteByPhyAddr(hookInfo->RealPagePhyAddr);
+
+		// 不能用 GetPteByPhyAddr：大页模式下 PT 是手动分配的（PT_Virtual），
+		// GPA≥1GB 时它的 offset 会越过 EptMem 末尾，写坏内存导致 0xD1。
+		{
+			ULONG_PTR index = (hookInfo->RealPagePhyAddr >> 12) & 0x1FF;
+			pte = (EptCommonEntry*)hookInfo->PT_Virtual + index;
+		}
 		if (pte) {
 			pte->fields.physial_address = hookInfo->RealPagePhyAddr >> 12;
 			pte->fields.execute_access = 1;
 			pte->fields.read_access = 1;
 			pte->fields.write_access = 1;
+			//TODO 应该每个CPU都刷新EPT TLB，暂时只刷新当前CPU
+			InvalidateEptTlb();
 		}
 		break;
 	case Call_INVEPT: {
