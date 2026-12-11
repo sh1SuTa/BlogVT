@@ -33,6 +33,7 @@ private:
 	PCHAR VmmStack;
 };
 
+extern TinyVT* AllVT[16] ;
 //用于获取C++对象成员函数地址
 typedef union
 {

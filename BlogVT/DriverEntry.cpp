@@ -8,7 +8,7 @@
 #include"KernelInlineHook.h"
 #include<Ndis.h>
 
-TinyVT* AllVT[16] = {0};
+
 void* __cdecl operator new(size_t, void* p) noexcept { return p; }
 void __cdecl operator delete(void*, void*) noexcept {}
 EXTERN_C VOID LoadVT(_In_ struct _KDPC* Dpc,
@@ -67,32 +67,7 @@ done:
 	KeSignalCallDpcDone(SystemArgument1);
 }
 
-EXTERN_C VOID UnloadVT(
-	_In_ struct _KDPC* Dpc,
-	_In_opt_ PVOID DeferredContext,
-	_In_opt_ PVOID SystemArgument1,
-	_In_opt_ PVOID SystemArgument2
-)
-{
-	UNREFERENCED_PARAMETER(Dpc);
-	UNREFERENCED_PARAMETER(DeferredContext);
 
-	int index = KeGetCurrentProcessorIndex();
-
-	if (AllVT[index] && AllVT[index]->isEnable) {
-		AsmVmxCall(CallExitVT, NULL);
-	}
-
-	if (AllVT[index]) {
-		delete AllVT[index];
-		AllVT[index] = NULL;
-	}
-	Log("[CPU:%d]VT已退出", index);
-	NT_ASSERT(SystemArgument1 != NULL);
-	NT_ASSERT(SystemArgument2 != NULL);
-	KeSignalCallDpcSynchronize(SystemArgument2);
-	KeSignalCallDpcDone(SystemArgument1);
-}
 
 
 EXTERN_C VOID DriverUnload(PDRIVER_OBJECT driver)
@@ -104,7 +79,7 @@ EXTERN_C VOID DriverUnload(PDRIVER_OBJECT driver)
 	//延时等一下销毁完毕
 	NdisStallExecution(50);
 
-	KeGenericCallDpc(UnloadVT, NULL);
+	//KeGenericCallDpc(UnloadVT, NULL);
 
 	//延时等一下VT退出完毕
 	NdisStallExecution(50);

@@ -67,7 +67,7 @@
     <ClCompile Include="Memory.c">
       <Filter>util</Filter>
     </ClCompile>
-    <ClCompile Include="KernelInlineHook.c">
+    <ClCompile Include="KernelInlineHook.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

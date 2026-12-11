@@ -1,5 +1,5 @@
 #include"TinyVT.h"
-
+TinyVT* AllVT[16] = {};
 TinyVT::TinyVT(int index)
 {
 	this->index = index;

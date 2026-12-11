@@ -149,7 +149,7 @@
     <ClCompile Include="EptHook.cpp" />
     <ClCompile Include="ExitHandler.c" />
     <ClCompile Include="InitVMCS.cpp" />
-    <ClCompile Include="KernelInlineHook.c" />
+    <ClCompile Include="KernelInlineHook.cpp" />
     <ClCompile Include="Memory.c" />
     <ClCompile Include="MsrBitmap.c" />
     <ClCompile Include="test.cpp" />
