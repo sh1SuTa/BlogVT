@@ -81,10 +81,15 @@ BOOLEAN InitLargePages()
 	EptP.all = MmGetPhysicalAddress(pml4).QuadPart + 7;
 	//填0或6
 	ULONGLONG memory_type = __readmsr(MsrVmxEptVpidCap);
-	//跟二进制的100000000做与运算，看看第8位是否为1,为1可以填0，否则填6
-	memory_type &= 0x100;
 	Log("EPT memory_type=0x%llX", memory_type);
-	EptP.fields.memory_type = memory_type ? 0 : 6;
+	if (memory_type & (1ULL << 14))        // 支持 WB
+		EptP.fields.memory_type = 6;   // WB
+	else if (memory_type & (1ULL << 8))    // 只支持 UC
+		EptP.fields.memory_type = 0;   // UC
+	else {
+		Log("CPU 既不支持 WB 也不支持 UC 的 EPT memory type");
+		return FALSE;
+	}
 
 	//使用的页表的级数-1，这里是9 9 9 9 12 分页共4级
 	EptP.fields.page_walk_length = 3;
