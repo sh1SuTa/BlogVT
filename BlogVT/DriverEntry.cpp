@@ -114,10 +114,13 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
 	//driver->DriverUnload = DriverUnload;
-	PEPROCESS systemProcess = nullptr;
+	if (supIsLA57Enabled()) {
+		LogErr("不支持5级分页");
+		return STATUS_NOT_IMPLEMENTED;
 
-	NTSTATUS status = PsLookupProcessByProcessId(
-		(HANDLE)4,&systemProcess
+	}
+	PEPROCESS systemProcess = nullptr;
+	NTSTATUS status = PsLookupProcessByProcessId(	(HANDLE)4,&systemProcess
 	);
 	if (!NT_SUCCESS(status)) {
 
