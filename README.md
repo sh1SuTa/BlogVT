@@ -14,8 +14,12 @@ BlogVT 是一个面向 Windows x64 的 Intel VT-x / EPT 实验项目。项目基
 - 面向 Windows x64 和支持 Intel VT-x/EPT 的平台；请在固件设置中确认虚拟化功能可用。
 - 驱动入口会检查虚拟化支持，并明确拒绝启用五级分页（LA57）的环境；处理器、固件、Windows 版本及驱动环境都可能影响结果。
 当前代码应按 x64 Intel 平台评估。
-- 已记录的测试环境及其限制见[测试环境说明](docs/TESTED_ENVIRONMENTS.md)。测试结果仅表示有限环境中的观察，不构成兼容性保证。
+## 已测试系统
 
+| 操作系统 | 测试结果 |
+| --- | --- |
+| Windows 11 25H2 | 连续运行数小时，未观察到异常 |
+| Windows 10 22H2 | 连续运行数小时，未观察到异常 |
 ## 构建
 
 使用安装了 **Visual Studio C++ 工具链、Windows SDK 和 WDK** 的 Windows 开发环境：
