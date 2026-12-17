@@ -108,6 +108,9 @@ EXTERN_C VOID shootdownEPT(_In_ struct _KDPC* Dpc,_In_opt_ PVOID DeferredContext
 	KeSignalCallDpcSynchronize(SystemArgument2);
 	KeSignalCallDpcDone(SystemArgument1);
 }
+#ifndef DBG
+EXTERN_C
+#endif
 NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  path)
 {
 
