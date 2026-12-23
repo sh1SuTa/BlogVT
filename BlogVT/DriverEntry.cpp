@@ -151,7 +151,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	}
 	KeGenericCallDpc(LoadVT, NULL);
 
-	//等一下所有核心加载完VT
+	//等一下所有核心加载完VT，回到GUEST模式再继续执行
 	NdisStallExecution(50);
 	HookTest();
 	//call_kernel_function(hook_handler);

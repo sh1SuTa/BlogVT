@@ -7,9 +7,19 @@ typedef NTSTATUS(*pNtOpenProcess)(
 	POBJECT_ATTRIBUTES ObjectAttributes,
 	PCLIENT_ID         ClientId
 	);
-
+typedef NTSTATUS (*pNtCreateSection)(
+	PHANDLE SectionHandle,
+	ACCESS_MASK DesiredAccess,
+	POBJECT_ATTRIBUTES ObjectAttributes,
+	PLARGE_INTEGER MaximumSize,
+	ULONG SectionPageProtection,
+	ULONG AllocationAttributes,
+	HANDLE FileHandle
+);
+// 直接 &NtCreateSection 就是地址
 
 pNtOpenProcess OriginalNtOpenProcess = NULL;
+pNtCreateSection OriginalNtCreateSection = NULL;
 int index = 0;
 
 //代理函数
@@ -27,6 +37,21 @@ NTSTATUS MyNtOpenProcess(
 	return OriginalNtOpenProcess(ProcessHandle, DesiredAccess, ObjectAttributes, ClientId);
 }
 
+
+NTSTATUS MyNtCreateSection(
+	PHANDLE SectionHandle,
+	ACCESS_MASK DesiredAccess,
+	POBJECT_ATTRIBUTES ObjectAttributes,
+	PLARGE_INTEGER MaximumSize,
+	ULONG SectionPageProtection,
+	ULONG AllocationAttributes,
+	HANDLE FileHandle
+)
+{
+	Log("HOOK NtCreateSection：SectionHandle=%p，DesiredAccess=%lu，ObjectAttributes=%p", SectionHandle, (ULONG)DesiredAccess,ObjectAttributes);
+	Log("HOOK NtCreateSection：MaximumSize=%p,SectionPageProtection=%lu,AllocationAttributes=%lu,FileHandle=%p", MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
+	return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
+}
 //测试HOOK NtOpenProcess
 //EptHOOK(原函数地址, 代理函数地址)
 EXTERN_C VOID HookTest()
@@ -39,4 +64,5 @@ EXTERN_C VOID HookTest()
 		return ;
 	}
 	EptHOOK_NoJumpOriginal((ULONG_PTR)function, hook_handler);
+	OriginalNtCreateSection = (pNtCreateSection)EptHOOK((ULONG_PTR)NtCreateSection, MyNtCreateSection);
 }

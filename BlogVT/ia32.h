@@ -387,7 +387,7 @@ typedef union _EptCommonEntry {
 		ULONG64 Reserved2 : 2;  //10~11
 		ULONG64 PageFrameNumber : 40;   //12~51
 		ULONG64 Reserved3 : 11;         // 52~62
-		ULONG64 SuppressVE : 1;         //Execute Disable£¬½ûÖ¹Ö´ÐÐ
+		ULONG64 SuppressVE : 1;         //63
 	} EPT_PTE;
 }EptCommonEntry;
 static_assert(sizeof(EptCommonEntry) == 8, "Size check");

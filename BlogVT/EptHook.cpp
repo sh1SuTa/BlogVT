@@ -62,9 +62,10 @@ UINT64 GetSsdtFunAddr(ULONG dwIndex)
 	PULONG lpBase = (PULONG)SsdtAddr->ServiceTableBase;
 	ULONG dwCount = (ULONG)SsdtAddr->NumberOfServices;
 	UINT64 lpAddr = 0;
-	ULONG dwOffset = lpBase[dwIndex];
 
 	if (dwIndex >= dwCount) return NULL;
+	ULONG dwOffset = lpBase[dwIndex];
+
 
 	if (dwOffset & 0x80000000)
 		dwOffset = (dwOffset >> 4) | 0xF0000000;
@@ -202,7 +203,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 		return NULL;
 	}
 	//配置跳转的代码
-	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";//mov rax, FakeFun; push rax; ret
+	UCHAR JmpFakeAddr[] = { 0x48,0xB8,00,00,00,00,00,00,00,00,0x50,0xC3 };//mov rax, FakeFun; push rax; ret
 	memcpy(JmpFakeAddr + 2, &FakeFun, 8);
 	//判断当前虚拟地址所在的页是否4KB页，如果不是4KB页，就不支持HOOK
 	//TODO
@@ -240,8 +241,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	ULONG64* pPTE = (ULONG64*)PTVirtual;
 	for (ULONG_PTR PT_Index = 0; PT_Index < 512; PT_Index++)
 	{
-		ULONG64 hpa =
-			originalHpaBase + (ULONG64)PT_Index * PAGE_SIZE;
+		ULONG64 hpa =	originalHpaBase + (ULONG64)PT_Index * PAGE_SIZE;
 
 		pPTE[PT_Index] = hpa | leafFlags;
 	}
@@ -258,11 +258,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 
 	ULONG64 newPde =PTPhyAddr  | parentFlags;
 
-	// 8. 原子替换 PDE
-	InterlockedExchange64(
-		(volatile LONG64*)pPDE,
-		(LONG64)newPde
-	);
+	
 	//复制原函数页面
 	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
 	RtlCopyMemory((PVOID)fakePage, (PVOID)(FunAddr & 0xFFFFFFFFFFFFF000), PAGE_SIZE);
@@ -272,7 +268,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	OriginalFunHeadCode = kmalloc(WriteLen + 14);
 	RtlFillMemory(OriginalFunHeadCode, WriteLen + 14, 0x90);
 	memcpy(OriginalFunHeadCode, (PVOID)FunAddr, WriteLen);
-	UCHAR JmpOriginalFun[] = "\xFF\x25\x00\x00\x00\x00\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF";//jmp qword ptr [rip+0]
+	UCHAR JmpOriginalFun[] = { 0xFF,0x25,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF };//jmp qword ptr [rip+0]
 	memcpy((PCHAR)(OriginalFunHeadCode)+WriteLen, JmpOriginalFun, 14);
 	//假页面塞上跳转到代理函数的代码
 	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);
@@ -290,10 +286,14 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	hidePage->RealPagePhyAddr = FunInPTEPagePa;
 	hidePage->OriginalFunAddr = FunAddr;
 	hidePage->OriginalFunHeadCode = (ULONG_PTR)OriginalFunHeadCode;
-
+	hidePage->PT_Virtual = (ULONG_PTR)PTVirtual;
 	//插入链表
 	InsertTailList(&HidePageEntry.list, &hidePage->list);
-
+	// 8. 原子替换 PDE
+	InterlockedExchange64(
+		(volatile LONG64*)pPDE,
+		(LONG64)newPde
+	);
 	//VmCall，进入HOST操作EPT
 	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
 	return OriginalFunHeadCode;
@@ -343,11 +343,7 @@ BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun) {
 	
 	ULONG64 newPde = PTPhyAddr | parentFlags;
 
-	// 原子替换 PDE，此后PDE指向PT，原来的大页被覆盖
-	InterlockedExchange64(
-		(volatile LONG64*)pPDE,
-		(LONG64)newPde
-	);
+	
 	
 	//复制原函数页面
 	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
@@ -372,76 +368,14 @@ BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun) {
 
 	//插入链表
 	InsertTailList(&HidePageEntry.list, &hidePage->list);
-
+	// 原子替换 PDE，此后PDE指向PT，原来的大页被覆盖
+	InterlockedExchange64(
+		(volatile LONG64*)pPDE,
+		(LONG64)newPde
+	);
 	//VmCall，进入HOST操作EPT
 	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
 	return TRUE;
-}
-PVOID EptHOOK_Only4K(ULONG_PTR FunAddr, PVOID FakeFun)
-{
-
-	PVOID OriginalFunHeadCode = 0;
-
-
-	/*
-	跳到代理函数千万不能用jmp qword ptr [***]的方式，
-	这样会读取该指令之后的地址(该指令之后的地址存储代理函数地址)
-	导致不停触发EptViolation
-	*/
-	UCHAR JmpFakeAddr[] = "\x48\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x50\xC3";//mov rax, FakeFun; push rax; ret
-	UCHAR JmpOriginalFun[] = "\xFF\x25\x00\x00\x00\x00\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF";//jmp qword ptr [rip+0]
-
-	if (GetHookInfoByFunAddr(FunAddr)) return NULL;
-
-	/*
-	配置跳转的代码
-	*/
-	memcpy(JmpFakeAddr + 2, &FakeFun, 8);
-
-	
-	ULONG_PTR WriteLen = GetWriteCodeLen((PVOID)FunAddr);//被覆盖的长度
-	// 确保覆盖长度足够容纳 12 字节跳转
-	if (WriteLen < 12) {
-		Log("函数头部长度不足以进行HOOK");
-		return NULL;
-	}
-	ULONG_PTR JmpOriginalAddr = FunAddr + WriteLen;//要跳回去的虚拟地址
-	memcpy(JmpOriginalFun + 6, &JmpOriginalAddr, 8);
-
-	//复制原函数页面
-	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
-	RtlCopyMemory((PVOID)fakePage, (PVOID)(FunAddr & 0xFFFFFFFFFFFFF000), PAGE_SIZE);
-
-	//保存原函数被修改的代码和跳回原函数
-	OriginalFunHeadCode = kmalloc(WriteLen + 14);
-	RtlFillMemory(OriginalFunHeadCode, WriteLen + 14, 0x90);
-	memcpy(OriginalFunHeadCode, (PVOID)FunAddr, WriteLen);
-	memcpy((PCHAR)(OriginalFunHeadCode)+WriteLen, JmpOriginalFun, 14);
-
-	//假页面塞上跳转到代理函数的代码
-	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);
-	RtlFillMemory((PVOID)(fakePage + offset), WriteLen, 0x90);
-	memcpy((PVOID)(fakePage + offset), &JmpFakeAddr, 12);//如果此时FunAddr在4K边界,memcpy 可能越界
-
-	//初始化链表
-	if (HidePageEntry.list.Flink == NULL) {
-		InitializeListHead(&HidePageEntry.list);
-	}
-
-	//填写HOOK信息
-	PEptHookInfo hidePage = (PEptHookInfo)kmalloc(sizeof(EptHookInfo));
-	hidePage->FakePageVaAddr = fakePage;
-	hidePage->FakePagePhyAddr = MmGetPhysicalAddress((PVOID)fakePage).QuadPart & 0xFFFFFFFFFFFFF000;
-	hidePage->RealPagePhyAddr = MmGetPhysicalAddress((PVOID)(FunAddr & 0xFFFFFFFFFFFFF000)).QuadPart;
-	hidePage->OriginalFunAddr = FunAddr;
-	hidePage->OriginalFunHeadCode = (ULONG_PTR)OriginalFunHeadCode;
-
-	//插入链表
-	InsertTailList(&HidePageEntry.list, &hidePage->list);
-
-	//VmCall，进入HOST操作EPT
-	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
-	return OriginalFunHeadCode;
 }
 
 VOID EptUnHOOK(ULONG_PTR FunAddr)
