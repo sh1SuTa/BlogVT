@@ -25,6 +25,9 @@ BlogVT 是一个面向 Windows x64 的 Intel VT-x / EPT 实验项目。项目基
 使用安装了 **Visual Studio C++ 工具链、Windows SDK 和 WDK** 的 Windows 开发环境：
 
 1. VS2022 or VS2026 打开 `BlogVT.sln`。
+> 2026可能导致依赖 immintrin.h 或 ammintrin.h 头的驱动程序构建失败，并出现编译器警告 C4392。
+>
+> 这是微软的问题 https://learn.microsoft.com/en-us/windows-hardware/drivers/download-the-wdk
 2. 选择 `x64` 平台，并按需选择 `Debug` 或 `Release` 配置。
 3. 生成解决方案。若出现工具集或 SDK 版本不匹配，请根据本机安装情况调整项目配置。
 
