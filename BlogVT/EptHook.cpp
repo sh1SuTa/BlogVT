@@ -196,6 +196,8 @@ BOOLEAN IsGvaRangeInSamePhysicalPage(PVOID StartGva,SIZE_T Length
 
 // 大页转成 4KB PTE 时需要保留的叶子标志
 #define EPT_LEAF_FLAGS_MASK         0x800000000000077FULL
+
+//TODO 没有检查 pPDE 是否为空、是否仍是大页;GetWriteCodeLen 未处理相对跳转重定位;
 PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	 //已经HOOK过了就不要再HOOK了
 	if (GetHookInfoByFunAddr(FunAddr)) {
@@ -246,7 +248,6 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 		pPTE[PT_Index] = hpa | leafFlags;
 	}
 	
-	//设置PDE的PageSize为0，表示它是4KB页（确保在最后做，避免恰好访问导致EPT Misconfiguration）
 	pPDE->Fields_2M.PageSize = 0;
 
 
@@ -255,9 +256,11 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	// 其他不属于 PT 指针格式的字段清零
 	ULONG64 parentFlags =
 		pPDE->All & (0x7ULL | (1ULL << 8) | (1ULL << 10));
+	EPT_PDE newPde;
+	newPde.All =PTPhyAddr  | parentFlags;
 
-	ULONG64 newPde =PTPhyAddr  | parentFlags;
-
+	//设置PDE的PageSize为0，表示它是4KB页
+	newPde.Fields_2M.PageSize = 0;
 	
 	//复制原函数页面
 	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
@@ -292,10 +295,10 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	hidePage->PT_Virtual = (ULONG_PTR)PTVirtual;
 	//插入链表
 	InsertTailList(&HidePageEntry.list, &hidePage->list);
-	// 8. 原子替换 PDE
+	// 8. 原子替换 PDE（确保在最后做，避免恰好访问导致EPT Misconfiguration）
 	InterlockedExchange64(
 		(volatile LONG64*)pPDE,
-		(LONG64)newPde
+		newPde.All
 	);
 	//VmCall，进入HOST操作EPT
 	AsmVmxCall(CallEptHook, (ULONG_PTR)hidePage);
