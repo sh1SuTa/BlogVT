@@ -53,7 +53,7 @@ EXTERN_C VOID LoadVT(_In_ struct _KDPC* Dpc,
 			Log("[CPU:%d]启动VT成功", index);
 		}
 		else {
-			Log("[CPU:%d]启动VT失败",index);
+			LogErr("[CPU:%d]启动VT失败",index);
 		}
 		
 	}

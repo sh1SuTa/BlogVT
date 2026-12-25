@@ -263,12 +263,15 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	ULONG_PTR fakePage = (ULONG_PTR)kmalloc(PAGE_SIZE);
 	RtlCopyMemory((PVOID)fakePage, (PVOID)(FunAddr & 0xFFFFFFFFFFFFF000), PAGE_SIZE);
 
-	//原函数被覆盖的代码+跳回原函数
+	//原函数被覆盖的代码
 	PVOID OriginalFunHeadCode = 0;
 	OriginalFunHeadCode = kmalloc(WriteLen + 14);
 	RtlFillMemory(OriginalFunHeadCode, WriteLen + 14, 0x90);
 	memcpy(OriginalFunHeadCode, (PVOID)FunAddr, WriteLen);
+	//跳回原函数
 	UCHAR JmpOriginalFun[] = { 0xFF,0x25,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF };//jmp qword ptr [rip+0]
+	ULONG64 JmpOriginalAddr = FunAddr + WriteLen;
+	memcpy(JmpOriginalFun  + 6, &JmpOriginalAddr, 8);
 	memcpy((PCHAR)(OriginalFunHeadCode)+WriteLen, JmpOriginalFun, 14);
 	//假页面塞上跳转到代理函数的代码
 	ULONG_PTR offset = FunAddr - (FunAddr & 0xFFFFFFFFFFFFF000);

@@ -49,8 +49,8 @@ NTSTATUS MyNtCreateSection( OUT	PHANDLE SectionHandle,
 	PEPROCESS Process = PsGetCurrentProcess(); // 或 IoGetCurrentProcess()
 	PUCHAR ImageName = PsGetProcessImageFileName(Process);
 	// ImageName 是不保证以 null 结尾的定长字符数组，需用 %.*s 或手动截断
-	Log("[NtCreateSection] 调用进程: %.*s (PID: %d)\n",
-		15, ImageName, (ULONG)PsGetProcessId(Process));
+	Log("[NtCreateSection] 调用进程: %.*s (PID: %LLu)\n",
+		15, ImageName, (ULONG64)PsGetProcessId(Process));
 	return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
 }
 //测试HOOK NtOpenProcess
