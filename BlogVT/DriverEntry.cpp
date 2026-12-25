@@ -70,32 +70,13 @@ done:
 
 
 
-EXTERN_C VOID DriverUnload(PDRIVER_OBJECT driver)
-{
-	UNREFERENCED_PARAMETER(driver);
 
-	//先销毁HOOK再退VT
-	DestroyEptHook();
-	//延时等一下销毁完毕
-	NdisStallExecution(50);
-
-	//KeGenericCallDpc(UnloadVT, NULL);
-
-	//延时等一下VT退出完毕
-	NdisStallExecution(50);
-	if (EptMem) {
-		kfree(EptMem);
-		EptMem = 0;
-	}
-
-	Log("驱动卸载");
-}
 
 EXTERN_C VOID HookTest();
 #define IA32_APIC_BASE_MSR 0x1B
 ULONG64 g_SystemHostCr3 = 0;
 ULONG64 g_SystemHostCr4 = 0;
-EXTERN_C VOID shootdownEPT(_In_ struct _KDPC* Dpc,_In_opt_ PVOID DeferredContext,
+EXTERN_C VOID function_INVEPT(_In_ struct _KDPC* Dpc,_In_opt_ PVOID DeferredContext,
 	_In_opt_ PVOID SystemArgument1,_In_opt_ PVOID SystemArgument2
 ) {
 	AsmVmxCall(Call_INVEPT, 0);
@@ -116,7 +97,6 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
-	//driver->DriverUnload = DriverUnload;
 	if (supIsLA57Enabled()) {
 		LogErr("不支持5级分页");
 		return STATUS_NOT_IMPLEMENTED;
@@ -154,9 +134,8 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	//等一下所有核心加载完VT，回到GUEST模式再继续执行
 	NdisStallExecution(50);
 	HookTest();
-	//call_kernel_function(hook_handler);
 	Log("驱动加载");
-	KeGenericCallDpc(shootdownEPT, NULL);
+	KeGenericCallDpc(function_INVEPT, NULL);
 	return STATUS_SUCCESS;
 }
 
