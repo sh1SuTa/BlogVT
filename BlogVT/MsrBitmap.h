@@ -54,12 +54,3 @@ static __forceinline BOOLEAN SetMsrBitmap(
 
 #define IA32_APIC_BASE 0x1B
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-void CheckApicMode(ULONG CPUIndex);
-
-#ifdef __cplusplus
-}
-#endif

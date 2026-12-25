@@ -46,9 +46,6 @@
     <ClCompile Include="test.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="MsrBitmap.c">
-      <Filter>util</Filter>
-    </ClCompile>
     <ClCompile Include="ExitHandler.c">
       <Filter>VMExit</Filter>
     </ClCompile>

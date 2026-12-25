@@ -124,7 +124,7 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
-	if (!InitLargePages()) {
+	if (!InitLargePages()) {//开启HVCI 拦截了 MSR 读取，会蓝屏参数1：0Xc0000096
 		UseEpt = FALSE;
 		Log("Ept初始化失败!");
 		return STATUS_SUCCESS;

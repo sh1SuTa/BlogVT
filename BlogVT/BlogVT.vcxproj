@@ -152,7 +152,6 @@
     <ClCompile Include="InitVMCS.cpp" />
     <ClCompile Include="KernelInlineHook.cpp" />
     <ClCompile Include="Memory.c" />
-    <ClCompile Include="MsrBitmap.c" />
     <ClCompile Include="test.cpp" />
     <ClCompile Include="TinyVT.cpp" />
     <ClCompile Include="util.cpp" />
