@@ -6,8 +6,7 @@
 #define Log(format, ...) DbgPrintEx(DPFLTR_IHVDRIVER_ID,DPFLTR_ERROR_LEVEL,"[+]  " format "\n",##__VA_ARGS__)
 #define LogErr(format, ...) DbgPrintEx(DPFLTR_IHVDRIVER_ID,DPFLTR_ERROR_LEVEL,"[-]  " format "\n",##__VA_ARGS__)
 
-EXTERN_C
-NTKERNELAPI
+EXTERN_C NTKERNELAPI
 _IRQL_requires_(DISPATCH_LEVEL)
 _IRQL_requires_same_
 VOID
@@ -36,14 +35,11 @@ KeGenericCallDpc(
 );
 
 EXTERN_C NTKERNELAPI
-NTSTATUS
-IoCreateDriver(
+NTSTATUS IoCreateDriver(
 	_In_opt_ PUNICODE_STRING DriverName,
 	_In_ PDRIVER_INITIALIZE InitializationFunction
 );//未导出
-VOID NTAPI IoDeleteDriver(
-	_In_ PDRIVER_OBJECT DriverObject
-);//未导出
+EXTERN_C PUCHAR  PsGetProcessImageFileName(PEPROCESS p);//未公开
 NTKERNELAPI PVOID NTAPI RtlFindExportedRoutineByName(_In_ PVOID ImageBase, _In_ PCCH RoutineName);//未导出
 NTSTATUS ZwQuerySystemInformation(ULONG InfoClass, PVOID Buffer, ULONG length, PULONG ReturnLength);//未导出
 NTKERNELAPI PPEB  PsGetProcessPeb(IN PEPROCESS process);//未导出
