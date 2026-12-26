@@ -30,7 +30,7 @@ EXTERN_C VOID LoadVT(_In_ struct _KDPC* Dpc,
 	}
 
 	
-	ULONG64 capability = __readmsr(0x48B);
+	ULONG64 capability = __readmsr(MsrVmxProcBasedCtls2);
 
 	ULONG32 allowed1 = (ULONG32)(capability >> 32);
 
@@ -73,7 +73,6 @@ done:
 
 
 EXTERN_C VOID HookTest();
-#define IA32_APIC_BASE_MSR 0x1B
 ULONG64 g_SystemHostCr3 = 0;
 ULONG64 g_SystemHostCr4 = 0;
 EXTERN_C VOID function_INVEPT(_In_ struct _KDPC* Dpc,_In_opt_ PVOID DeferredContext,
@@ -124,10 +123,14 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 		g_SystemHostCr3,
 		g_SystemHostCr4
 	);
+	if (!CheckVTSupport()) {
+		LogErr("当前CPU不支持VT，无法开启后续操作！");
+		return STATUS_HV_NX_NOT_DETECTED;
+	}
 	if (!InitLargePages()) {//开启HVCI 拦截了 MSR 读取，会蓝屏参数1：0Xc0000096
 		UseEpt = FALSE;
 		Log("Ept初始化失败!");
-		return STATUS_SUCCESS;
+		return STATUS_SEVERITY_ERROR;
 	}
 	KeGenericCallDpc(LoadVT, NULL);
 
