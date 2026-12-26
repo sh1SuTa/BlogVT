@@ -6,6 +6,7 @@
 #include"CPU.h"
 #include"EPT.h"
 #include"KernelInlineHook.h"
+#include"util.h"
 #include<Ndis.h>
 
 
@@ -96,6 +97,9 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 
 	UNREFERENCED_PARAMETER(path);
 	UNREFERENCED_PARAMETER(driver);
+	if (isHaveHypervisor()) {
+		return STATUS_UNSUCCESSFUL;
+	}
 	if (supIsLA57Enabled()) {
 		LogErr("不支持5级分页");
 		return STATUS_NOT_IMPLEMENTED;
@@ -119,10 +123,8 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 
 	ObDereferenceObject(systemProcess);
 
-	Log(	"System Host CR3=%llX CR4=%llX",
-		g_SystemHostCr3,
-		g_SystemHostCr4
-	);
+	Log("System Host CR3=%llX CR4=%llX", g_SystemHostCr3, g_SystemHostCr4);
+
 	if (!CheckVTSupport()) {
 		LogErr("当前CPU不支持VT，无法开启后续操作！");
 		return STATUS_HV_NX_NOT_DETECTED;

@@ -36,7 +36,7 @@ void* __cdecl operator new(size_t size) {
 	}
 	PVOID ptr = ExAllocatePool2(POOL_FLAG_NON_PAGED, size, 'vt');
 	if (ptr == NULL) {
-		Log("new操作分配内存失败！");
+		LogErr("new操作分配内存失败！");
 	}
 	return ptr;
 }
@@ -133,4 +133,14 @@ BOOLEAN IsPhysicalRangeInRam(PPHYSICAL_MEMORY_RANGE memRanges,
 
 
 	return isRam;
+}
+BOOLEAN isHaveHypervisor() {
+	int cpuInfo[4];
+	__cpuid(cpuInfo, 1);
+	if (cpuInfo[2] & (1 << 31)) {
+
+		LogErr("已有 Hypervisor 在运行");
+		return TRUE;
+	}
+	return FALSE;
 }
