@@ -140,6 +140,13 @@ BOOLEAN isHaveHypervisor() {
 	if (cpuInfo[2] & (1 << 31)) {
 
 		LogErr("已有 Hypervisor 在运行");
+		__cpuidex(cpuInfo, 0x40000000, 0);
+		char out[13];
+		RtlCopyMemory(out + 0, &cpuInfo[1], 4);
+		RtlCopyMemory(out + 4, &cpuInfo[2], 4);
+		RtlCopyMemory(out + 8, &cpuInfo[3], 4);
+		out[12] = '\0';
+		Log("Hypervisor vendor: %s\n", out);
 		return TRUE;
 	}
 	return FALSE;
