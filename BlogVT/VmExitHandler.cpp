@@ -331,7 +331,7 @@ BOOLEAN VmCallHandle(GpRegisters* pGuestRegisters)
 	return ContinueVmx;
 }
 EXTERN_C void resumeFailed() {
-	KeBugCheckEx(0x7778, 0, 0, 0, 0);
+	KeBugCheckEx(0x777A, 0, 0, 0, 0);
 }
 static volatile LONG g_ExitXsetbv = 0;
 static volatile LONG g_ExitRdtscp = 0;
@@ -452,7 +452,7 @@ EXTERN_C BOOLEAN VmexitHandler(GpRegisters* pGuestRegisters)
 	case ExitEptMisconfig: {
 
 		Log("ExitEptMisconfig");
-		KeBugCheckEx(0x7778, Rip, 0, 0, 0);
+		KeBugCheckEx(0x7749, Rip, 0, 0, 0);
 		break;
 	}
 	case ExitEptViolation: {

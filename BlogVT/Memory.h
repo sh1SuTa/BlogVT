@@ -102,3 +102,4 @@ EXTERN_C BOOLEAN write_kernel_memory(HANDLE pid, uintptr_t address, void* buffer
  *
  */
 EXTERN_C NTSTATUS writeprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE_T size, SIZE_T* written);
+EXTERN_C NTSTATUS readprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE_T size);

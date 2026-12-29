@@ -123,6 +123,7 @@ ULONG64 get_module_base_x64(PEPROCESS proc, UNICODE_STRING module_name)
 			return baseAddress;  
 		}
 	}
+	KeUnstackDetachProcess(&state);
 	return 0;
 }
 BOOLEAN write_kernel_memory(HANDLE pid, uintptr_t address, void* buffer, SIZE_T size)
@@ -303,4 +304,26 @@ NTSTATUS writeprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE
 	}
 
 	return STATUS_SUCCESS;
+}
+NTSTATUS readprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE_T size) 
+{
+	auto process_dirbase = getprocessdirbase(process);
+	SIZE_T totalSize = size;
+	SIZE_T curoffset = 0;
+	NTSTATUS readstatus= STATUS_SUCCESS;
+	while (size)
+	{
+		auto addr = translateaddress(process_dirbase, (ULONG64)address + curoffset);
+		if (!addr) return STATUS_UNSUCCESSFUL;
+
+		ULONG64 readsize = min(PAGE_SIZE - (addr & 0xFFF), size);
+		SIZE_T readreturn = 0;
+		readstatus = readphysaddress((void*)addr, (PVOID)((ULONG64)buffer + curoffset), readsize, &readreturn);
+		size -= readreturn;
+		curoffset += readreturn;
+		if (readstatus != STATUS_SUCCESS) break;
+		if (readreturn == 0) break;
+	}
+	
+	return readstatus;
 }

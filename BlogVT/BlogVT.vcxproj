@@ -143,6 +143,7 @@
     <FilesToPackage Include="$(TargetPath)" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="cheat.cpp" />
     <ClCompile Include="CheckUtil.c" />
     <ClCompile Include="DebugInfo.c" />
     <ClCompile Include="DriverEntry.cpp" />

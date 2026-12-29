@@ -238,7 +238,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	// 5. 获取原始大页的叶子权限和属性
 	ULONG64 leafFlags =pPDE->All & EPT_LEAF_FLAGS_MASK;
 	// 2. 获取原始 2MB HPA 基址
-	ULONG64 originalHpaBase = pPDE->Fields_2M.PageFrameNumber;
+	ULONG64 originalHpaBase = pPDE->Fields_2M.PageFrameNumber << 21;;
 	//填充 512 个 4KB PTE
 	ULONG64* pPTE = (ULONG64*)PTVirtual;
 	for (ULONG_PTR PT_Index = 0; PT_Index < 512; PT_Index++)
@@ -248,7 +248,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 		pPTE[PT_Index] = hpa | leafFlags;
 	}
 	
-	pPDE->Fields_2M.PageSize = 0;
+	
 
 
 	// 7. 构造新的非叶子 PDE用于设置PDE的物理地址字段为PT的物理地址
@@ -256,7 +256,7 @@ PVOID EptHOOK(ULONG_PTR FunAddr, PVOID FakeFun) {
 	// 其他不属于 PT 指针格式的字段清零
 	ULONG64 parentFlags =
 		pPDE->All & (0x7ULL | (1ULL << 8) | (1ULL << 10));
-	EPT_PDE newPde;
+	EPT_PDE newPde = {};
 	newPde.All =PTPhyAddr  | parentFlags;
 
 	//设置PDE的PageSize为0，表示它是4KB页
@@ -315,7 +315,7 @@ BOOLEAN EptHOOK_NoJumpOriginal(ULONG_PTR FunAddr, PVOID FakeFun) {
 	ULONG64 FunInPTEPagePa = MmGetPhysicalAddress((PVOID)(FunAddr & 0xFFFFFFFFFFFFF000)).QuadPart;
 	if (FunInPTEPagePa == 0) {
 		LogErr("函数所在的页不在物理内存中！");
-		return NULL;
+		return FALSE;
 	}
 	//Guest 页 ->HOST PDE 页物理地址
 	EPT_PDE* pPDE = GetPDEByGpa_ForLargePage(FunInPTEPagePa);
