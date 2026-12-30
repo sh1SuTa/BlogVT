@@ -12,6 +12,10 @@ PVOID get_system_module_base(LPCSTR module_name)
 	}
 	// 表示分配的内存不会被分页确保内存一直驻留在物理内存中，分配内存所需的字节数为之前获取模块信息的字节大小，分配的内存标签为NULL
 	PRTL_PROCESS_MODULES modules = (PRTL_PROCESS_MODULES)ExAllocatePoolWithTag(NonPagedPool, bytes, 0x4E554C4C);
+	if (modules==0)
+	{
+		return NULL;
+	}
 	status = ZwQuerySystemInformation(SystemModuleInfomation, modules, bytes, &bytes);
 	if (!NT_SUCCESS(status))
 	{
@@ -307,13 +311,12 @@ NTSTATUS writeprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE
 }
 NTSTATUS readprocessmemory(PEPROCESS process, PVOID address, PVOID buffer, SIZE_T size) 
 {
-	auto process_dirbase = getprocessdirbase(process);
-	SIZE_T totalSize = size;
+	ULONG_PTR process_dirbase = getprocessdirbase(process);
 	SIZE_T curoffset = 0;
 	NTSTATUS readstatus= STATUS_SUCCESS;
 	while (size)
 	{
-		auto addr = translateaddress(process_dirbase, (ULONG64)address + curoffset);
+		ULONG64 addr = translateaddress(process_dirbase, (ULONG64)address + curoffset);
 		if (!addr) return STATUS_UNSUCCESSFUL;
 
 		ULONG64 readsize = min(PAGE_SIZE - (addr & 0xFFF), size);

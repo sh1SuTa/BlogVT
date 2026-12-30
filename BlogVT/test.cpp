@@ -48,50 +48,59 @@ NTSTATUS MyNtCreateSection( OUT	PHANDLE SectionHandle,
 	PLARGE_INTEGER MaximumSize, ULONG SectionPageProtection,
 	ULONG AllocationAttributes, HANDLE FileHandle)
 {
-	PFILE_OBJECT fileObject = nullptr;
 	if (FileHandle==NULL)
 	{
 
 		return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
 	}
-	NTSTATUS status = ObReferenceObjectByHandle(
-		FileHandle,
-		FILE_READ_ATTRIBUTES,
-		*IoFileObjectType,
-		ExGetPreviousMode(),
-		(PVOID*)&fileObject,
-		nullptr
-	);
-	if (!NT_SUCCESS(status))
-	{
-		return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
-	}
-	POBJECT_NAME_INFORMATION nameInfo = nullptr;
-	status = IoQueryFileDosDeviceName(fileObject, &nameInfo);
+	
 
-	ObDereferenceObject(fileObject);
-	if (!NT_SUCCESS(status))
-	{
-
-		return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
-	}
+	
+	
+	
+	
 	PEPROCESS Process = PsGetCurrentProcess(); // 或 IoGetCurrentProcess()
-	if (wcsstr(nameInfo->Name.Buffer,L"client.dll"))
-	{
-		Log("client.dll 加载了");
-	}
 	PUCHAR ImageName = PsGetProcessImageFileName(Process);
 	if (ImageName != nullptr &&
 		_strnicmp((const char*)ImageName, "cs2.exe", 7) == 0)
 	{
+		PFILE_OBJECT fileObject = nullptr;
+		NTSTATUS status = ObReferenceObjectByHandle(
+			FileHandle,
+			FILE_READ_ATTRIBUTES,
+			*IoFileObjectType,
+			ExGetPreviousMode(),
+			(PVOID*)&fileObject,
+			nullptr
+		);
+		if (!NT_SUCCESS(status)) {
+			return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
+		}
 		// ImageName 是不保证以 null 结尾的定长字符数组，需用 %.*s 或手动截断
-		Log(" 调用进程: %.*s (PID: %llu)\n", 15, ImageName, (ULONG64)PsGetProcessId(Process));
+		//Log(" 调用进程: %.*s (PID: %llu)\n", 15, ImageName, (ULONG64)PsGetProcessId(Process));
+		POBJECT_NAME_INFORMATION nameInfo = nullptr;
+		status = IoQueryFileDosDeviceName(fileObject, &nameInfo);
+
+		ObDereferenceObject(fileObject);
+		if (!NT_SUCCESS(status))
+		{
+			return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
+		}
+		if (wcsstr(nameInfo->Name.Buffer, L"client.dll"))
+		{
+			Log("cs2.exe client.dll 加载了");
+		}
+		// 只有成功取得的有效分配才释放
+		if (nameInfo != nullptr)
+		{
+			ExFreePool(nameInfo);
+		}
 	}
 
 	//Log("HOOK NtCreateSection：SectionHandle=%p，DesiredAccess=%lu，ObjectAttributes=%p", SectionHandle, (ULONG)DesiredAccess, ObjectAttributes);
 	//Log("MaximumSize=%p,SectionPageProtection=%lu,AllocationAttributes=%lu,FileHandle=%p", MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
 	
-	ExFreePool(nameInfo);
+	
 
 	return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
 }
