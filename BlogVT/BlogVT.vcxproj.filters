@@ -55,9 +55,6 @@
     <ClCompile Include="CheckUtil.c">
       <Filter>util</Filter>
     </ClCompile>
-    <ClCompile Include="DebugInfo.c">
-      <Filter>context</Filter>
-    </ClCompile>
     <ClCompile Include="VmExitHandler.cpp">
       <Filter>VMExit</Filter>
     </ClCompile>
@@ -115,6 +112,12 @@
       <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="KernelInlineHook.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="game.h">
+      <Filter>context</Filter>
+    </ClInclude>
+    <ClInclude Include="cheat.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

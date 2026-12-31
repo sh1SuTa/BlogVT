@@ -1,6 +1,7 @@
 #include"EptHOOK.h"
 #include"Memory.h"
 #include"KernelInlineHook.h"
+#include"game.h"
 typedef NTSTATUS(*pNtOpenProcess)(
 	PHANDLE            ProcessHandle,
 	ACCESS_MASK        DesiredAccess,
@@ -64,6 +65,8 @@ NTSTATUS MyNtCreateSection( OUT	PHANDLE SectionHandle,
 	if (ImageName != nullptr &&
 		_strnicmp((const char*)ImageName, "cs2.exe", 7) == 0)
 	{
+		game::g_ProcessId = PsGetProcessId(Process);
+		Log("cs2.exe pid is %llu", (ULONG64)game::g_ProcessId);
 		PFILE_OBJECT fileObject = nullptr;
 		NTSTATUS status = ObReferenceObjectByHandle(
 			FileHandle,
@@ -86,10 +89,7 @@ NTSTATUS MyNtCreateSection( OUT	PHANDLE SectionHandle,
 		{
 			return OriginalNtCreateSection(SectionHandle, DesiredAccess, ObjectAttributes, MaximumSize, SectionPageProtection, AllocationAttributes, FileHandle);
 		}
-		if (wcsstr(nameInfo->Name.Buffer, L"client.dll"))
-		{
-			Log("cs2.exe client.dll 加载了");
-		}
+		
 		// 只有成功取得的有效分配才释放
 		if (nameInfo != nullptr)
 		{

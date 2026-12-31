@@ -7,6 +7,7 @@
 #include"EPT.h"
 #include"KernelInlineHook.h"
 #include"util.h"
+#include"cheat.h"
 #include<Ndis.h>
 
 
@@ -141,6 +142,8 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	HookTest();
 	Log("Çý¶¯¼ÓÔØ");
 	KeGenericCallDpc(function_INVEPT, NULL);
-	return STATUS_SUCCESS;
+	status = 	PsSetLoadImageNotifyRoutine(ImageLoadNotify);
+	
+	return status;
 }
 

@@ -145,7 +145,6 @@
   <ItemGroup>
     <ClCompile Include="cheat.cpp" />
     <ClCompile Include="CheckUtil.c" />
-    <ClCompile Include="DebugInfo.c" />
     <ClCompile Include="DriverEntry.cpp" />
     <ClCompile Include="EPT.cpp" />
     <ClCompile Include="EptHook.cpp" />
@@ -160,12 +159,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Asm.h" />
+    <ClInclude Include="cheat.h" />
     <ClInclude Include="CheckUtil.h" />
     <ClInclude Include="CPU.h" />
     <ClInclude Include="DebugInfo.h" />
     <ClInclude Include="def.h" />
     <ClInclude Include="ExitHandler.h" />
     <ClInclude Include="EptHook.h" />
+    <ClInclude Include="game.h" />
     <ClInclude Include="ia32.h" />
     <ClInclude Include="KernelInlineHook.h" />
     <ClInclude Include="Memory.h" />
