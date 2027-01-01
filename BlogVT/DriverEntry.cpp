@@ -142,7 +142,6 @@ NTSTATUS DriverEntry(_In_opt_ PDRIVER_OBJECT driver, _In_opt_  PUNICODE_STRING  
 	HookTest();
 	Log("Çý¶¯¼ÓÔØ");
 	KeGenericCallDpc(function_INVEPT, NULL);
-	status = 	PsSetLoadImageNotifyRoutine(ImageLoadNotify);
 	
 	return status;
 }
